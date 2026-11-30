@@ -1,7 +1,8 @@
 name: Deploy
 
-# Build the app and Caddy images, push them to GHCR tagged with the commit, then deploy them to
-# the home server over SSH, reaching it through Tailscale. Setup: deploy/README.md.
+# Build the app image, push it to GHCR tagged with the commit, then deploy it to the home
+# server over SSH, reaching it through Tailscale. Shared TLS/Caddy lives in gbrzeczek/homelab.
+# Setup: deploy/README.md.
 #
 # CI calls this after its jobs pass on a push to main, like sheetsolver deploys on push: only
 # people who can push to main can start it. Never trigger it from workflow_run or
@@ -17,11 +18,10 @@ permissions:
 env:
   COMMIT: ${{ github.sha }}
   APP_IMAGE: ghcr.io/gbrzeczek/expense-insights
-  CADDY_IMAGE: ghcr.io/gbrzeczek/expense-insights-caddy
 
 jobs:
   images:
-    name: Build and push images
+    name: Build and push image
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -44,14 +44,6 @@ jobs:
           tags: ${{ env.APP_IMAGE }}:${{ env.COMMIT }},${{ env.APP_IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Caddy image
-        uses: docker/build-push-action@v7
-        with:
-          context: deploy/caddy
-          push: true
-          tags: ${{ env.CADDY_IMAGE }}:${{ env.COMMIT }},${{ env.CADDY_IMAGE }}:latest
-          cache-from: type=gha,scope=caddy
-          cache-to: type=gha,mode=max,scope=caddy
 
   # Skipped until the repository variable DEPLOY_ENABLED is `true` (a job-level `if` sees
   # repository variables, not the environment's). Everything else comes from the `production`
@@ -98,9 +90,6 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           APP_HOST: ${{ vars.APP_HOST }}
-          TAILSCALE_IP: ${{ vars.TAILSCALE_IP }}
-          ACME_EMAIL: ${{ vars.ACME_EMAIL }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           BACKUP_DIR: ${{ vars.BACKUP_DIR || '/var/backups/expense-insights' }}
           AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
           RCLONE_REMOTE: ${{ vars.RCLONE_REMOTE }}
@@ -114,7 +103,7 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           required=(POSTGRES_PASSWORD AUTH_OWNER_EMAIL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET APP_HOST
-            TAILSCALE_IP ACME_EMAIL CLOUDFLARE_API_TOKEN AGE_RECIPIENT)
+            AGE_RECIPIENT)
           optional=(BACKUP_DIR RCLONE_REMOTE R2_ENDPOINT R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
             BACKUP_PING_URL HEALTH_PING_URL IMAGE_TAG)
           for name in "${required[@]}"; do

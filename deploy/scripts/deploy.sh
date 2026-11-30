@@ -13,6 +13,11 @@ source "$(dirname "$0")/lib.sh"
 backup=1
 [[ "${1-}" == --no-backup ]] && backup=0
 
+if ! docker network inspect tailnet-proxy >/dev/null 2>&1; then
+  log "creating shared Docker network tailnet-proxy"
+  docker network create tailnet-proxy >/dev/null
+fi
+
 for image in $(compose config --images); do
   if ! docker image inspect "$image" >/dev/null 2>&1; then
     log "pulling $image"

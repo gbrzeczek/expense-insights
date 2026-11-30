@@ -56,7 +56,7 @@ test-data/                           # FAKE data + generator only
 docs/
   architecture.md
   plans/                             # numbered implementation plans
-deploy/                              # docker-compose (dev + prod), Caddy, backup/deploy scripts
+deploy/                              # docker-compose (dev + prod), backup/deploy scripts (shared Caddy in gbrzeczek/homelab)
 ```
 
 
