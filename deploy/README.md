@@ -5,8 +5,8 @@ the tailnet**, under a normal Cloudflare-managed name with a real certificate:
 
 ```
 phone (Tailscale app) ──tailnet──▶ debianhome 100.x.y.z:443
-                                   └─ caddy (TLS, Let's Encrypt via Cloudflare DNS-01)
-                                      └─ api :8080 (Angular app + /api)
+                                   └─ homelab-caddy (gbrzeczek/homelab, TLS via Cloudflare DNS-01)
+                                      └─ expense-insights-api :8080 (via external network tailnet-proxy)
                                          └─ db (Postgres, named volume)
 expenses.gbrzeczek.dev  ─ Cloudflare DNS, A record → 100.x.y.z, "DNS only" (grey cloud)
 ```
@@ -46,9 +46,11 @@ Every merge to `main` that passes CI deploys itself: on a push to `main`, CI's l
 calls `.github/workflows/deploy.yml` once every other job has passed. Pull requests, a fork's
 included, never reach it (D36):
 
-1. **Images.** GitHub's runners build the app image and the Caddy image and push both to the
-   GitHub Container Registry, tagged with the commit (`ghcr.io/gbrzeczek/expense-insights:<sha>`).
-   The packages are private, whatever the repository's visibility (set separately per package).
+1. **Image.** GitHub's runners build the app image and push it to the GitHub Container Registry,
+   tagged with the commit (`ghcr.io/gbrzeczek/expense-insights:<sha>`). Shared Caddy TLS edge
+   lives in `gbrzeczek/homelab` (`/opt/apps/homelab`), and this stack's `api` attaches to the
+   shared external Docker network `tailnet-proxy` under alias `expense-insights-api`.
+   The package is private, whatever the repository's visibility (set separately per package).
 2. **Tailscale.** The deploy job joins the tailnet for its duration as `tag:ci`, through a
    Tailscale OAuth client, and may reach only the server's SSH port.
 3. **Settings.** It writes `deploy/.env` from the GitHub environment `production` (secrets and
@@ -187,7 +189,6 @@ read these values. Then add:
 | Secret | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan <DEPLOY_HOST>` (step 7) |
 | Secret | `POSTGRES_PASSWORD` | `openssl rand -base64 32 \| tr -d '/+='`. Set once: the database keeps it |
 | Secret | `GOOGLE_CLIENT_SECRET` | Google OAuth client |
-| Secret | `CLOUDFLARE_API_TOKEN` | Step 3 |
 | Secret | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Step 6 |
 | Secret | `R2_ENDPOINT` | Step 6 (it holds the Cloudflare account id) |
 | Secret | `BACKUP_PING_URL`, `HEALTH_PING_URL` | healthchecks.io ping URLs (optional, see *Monitoring*) |
@@ -196,12 +197,12 @@ read these values. Then add:
 | Variable | `DEPLOY_USER` | `deploy` |
 | Variable | `DEPLOY_DIR` | Optional; default `/opt/apps/expense-insights` |
 | Variable | `GOOGLE_CLIENT_ID` | Google OAuth client id (public) |
-| Variable | `APP_HOST` | `expenses.gbrzeczek.dev` |
-| Variable | `TAILSCALE_IP` | Step 2 |
-| Variable | `ACME_EMAIL` | Your email, for Let's Encrypt expiry notices |
+| Variable | `APP_HOST` | `expenses.gbrzeczek.dev` (used by `healthcheck.sh`) |
 | Variable | `AGE_RECIPIENT` | The `age1…` public key (step 5) |
 | Variable | `RCLONE_REMOTE` | `r2:expense-insights-backups` |
 | Variable | `BACKUP_DIR` | Optional; default `/var/backups/expense-insights` |
+
+*(Caddy settings — `TAILSCALE_IP`, `ACME_EMAIL`, and `CLOUDFLARE_API_TOKEN` — live in `gbrzeczek/homelab`.)*
 
 Variables are printed in the job log, which anyone can read in a public repository; secrets are
 masked. So anything personal or naming the tailnet is a secret, even when it isn't a credential.
@@ -214,7 +215,7 @@ job's `if` is decided before the environment is loaded: `DEPLOY_ENABLED` = `true
 **Actions → Deploy → Run workflow** on `main` (or merge something). Then on the server:
 
 ```bash
-sudo -u deploy docker compose -f /opt/apps/expense-insights/deploy/docker-compose.prod.yml logs caddy | grep -i certificate
+sudo -u deploy docker compose -f /opt/apps/homelab/deploy/docker-compose.prod.yml logs caddy | grep -i certificate
 curl -fsS https://expenses.gbrzeczek.dev/health                          # Healthy
 sudo /opt/apps/expense-insights/deploy/systemd/install.sh deploy              # nightly backup + uptime timers
 sudo -u deploy /opt/apps/expense-insights/deploy/scripts/backup.sh            # first backup now

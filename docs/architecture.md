@@ -116,7 +116,7 @@ Accuracy is measured offline against `test-data/fake_ing.labels.csv` and reporte
 
 ## Deployment
 
-Docker Compose (`deploy/docker-compose.prod.yml`): `caddy`, `api` and `db`. The Angular build is served by the API as static files,
+Docker Compose (`deploy/docker-compose.prod.yml`): `api` and `db`, with `api` attached to the shared external `tailnet-proxy` Docker network (`expense-insights-api:8080`) behind the shared Caddy edge in `gbrzeczek/homelab`. The Angular build is served by the API as static files,
 so there is one origin and no CORS. The app is reachable only inside the tailnet: Caddy listens on
 the server's Tailscale address and terminates TLS for `expenses.gbrzeczek.dev`, a Cloudflare
 DNS-only record pointing at that address, with a Let's Encrypt certificate from the DNS-01
