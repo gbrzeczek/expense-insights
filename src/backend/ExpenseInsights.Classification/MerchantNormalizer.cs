@@ -108,6 +108,79 @@ public static partial class MerchantNormalizer
         return key.Length > 0 ? Truncate(key) : Truncate(Fold(counterparty).Trim());
     }
 
+    /// <summary>
+    /// A name to show for a merchant: the words its key kept, as the bank spelled them (Polish letters
+    /// included), so <c>CENTROEUROPA SOSNOWIEC 41200 POL</c> → <c>Centroeuropa</c> and
+    /// <c>SPÓŁDZIELNIA MIESZKANIOWA PODGÓRZE UL. WIELICKA 2</c> → <c>Spółdzielnia Mieszkaniowa Podgórze</c>.
+    /// A shop's domain (<paramref name="merchantHint"/>) is shown as it is. All-caps names get
+    /// capitalised words; mixed case is kept.
+    /// </summary>
+    public static string DisplayName(string counterparty, string? merchantHint)
+    {
+        if (merchantHint is { Length: > 0 } hint)
+        {
+            return hint;
+        }
+
+        var name = KeptWords(counterparty, ForCounterparty(counterparty)) ?? counterparty.Trim();
+        return name.Any(char.IsLower) ? name : Capitalize(name);
+    }
+
+    /// <summary>
+    /// The stretch of <paramref name="counterparty"/> from the first to the last word of the key, in
+    /// the bank's spelling; words between them stay (<c>Agnieszka i Karol Wicher</c>). <c>null</c> when
+    /// the key's words can't all be found in order (a domain or a star prefix).
+    /// </summary>
+    private static string? KeptWords(string counterparty, string key)
+    {
+        var tokens = Token().Matches(counterparty);
+        int? start = null;
+        var end = 0;
+        var next = 0;
+        foreach (var word in key.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var found = false;
+            for (; next < tokens.Count; next++)
+            {
+                var token = tokens[next];
+                if (Fold(token.Value).Replace("'", "", StringComparison.Ordinal).Replace("\u2019", "", StringComparison.Ordinal) == word)
+                {
+                    start ??= token.Index;
+                    end = token.Index + token.Length;
+                    next++;
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                return null;
+            }
+        }
+
+        return start is { } from ? counterparty[from..end] : null;
+    }
+
+    /// <summary>
+    /// <c>LIDL KAMIENSKIEGO</c> → <c>Lidl Kamienskiego</c>, <c>JAN</c> → <c>Jan</c>,
+    /// <c>X-KOM</c> → <c>X-Kom</c>. A lone letter between words is lowercased (<c>I</c> → <c>i</c>);
+    /// one stuck to digits stays (<c>4F</c>). Acronyms can't be told from names, so <c>DOZ</c>
+    /// becomes <c>Doz</c>: names are far more common among counterparties.
+    /// </summary>
+    private static string Capitalize(string name)
+    {
+        var culture = CultureInfo.GetCultureInfo("pl-PL");
+        return Letters().Replace(name, m =>
+        {
+            var word = m.Value;
+            var standalone = m.Index > 0 && name[m.Index - 1] == ' ' && (m.Index + m.Length == name.Length || name[m.Index + m.Length] == ' ');
+            return word.Length == 1
+                ? standalone ? word.ToLower(culture) : word
+                : word[..1] + word[1..].ToLower(culture);
+        });
+    }
+
     /// <summary><c>https://www.zielone-sklepy.pl/</c> → <c>zielone sklepy</c>.</summary>
     public static string ForDomain(string domain)
     {
@@ -169,4 +242,11 @@ public static partial class MerchantNormalizer
 
     [GeneratedRegex(@"^[a-z]+://", RegexOptions.CultureInvariant)]
     private static partial Regex Scheme();
+
+    /// <summary>A word of the counterparty as <see cref="ForCounterparty"/> splits it.</summary>
+    [GeneratedRegex(@"[^\s,;:""()\[\]#!?+&|*/.\-]+", RegexOptions.CultureInvariant)]
+    private static partial Regex Token();
+
+    [GeneratedRegex(@"\p{L}+", RegexOptions.CultureInvariant)]
+    private static partial Regex Letters();
 }

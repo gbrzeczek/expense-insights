@@ -75,6 +75,32 @@ public sealed class MerchantNormalizerTests
     public void ForCounterparty_HandlesBrandQuirks(string counterparty, string key) =>
         Assert.Equal(key, MerchantNormalizer.ForCounterparty(counterparty));
 
+    [Theory]
+    [InlineData("CENTROEUROPA SOSNOWIEC 41200 POL", "Centroeuropa")]
+    [InlineData("JMP S.A. BIEDRONKA 3803 KRAKOW PO", "Biedronka")]
+    [InlineData("LIDL KAMIENSKIEGO KRAKOW POL", "Lidl Kamienskiego")]
+    [InlineData("ZABKA Z5123 K.1 KRAKOW POL", "Zabka")]
+    [InlineData("STARBUCKS KRAKOW GAL KRAKOW POL", "Starbucks")]
+    [InlineData("APTEKA DOZ 1916 KRAKOW POL", "Apteka Doz")]
+    [InlineData("4F KRAKOW BONARKA KRAKOW POL", "4F Krakow Bonarka")]
+    [InlineData("X-KOM SP. Z O.O.", "X-Kom")]
+    [InlineData("BOLT.EU/R/4598 Tallinn EST", "Bolt")]
+    [InlineData("NETFLIX.COM Los Gatos NLD", "Netflix")]
+    [InlineData("GOOGLE *YouTubePremium g.co/helppay# POL", "YouTubePremium")]
+    [InlineData("TAURON SPRZEDAŻ SP. Z O.O.", "Tauron Sprzedaż")]
+    [InlineData("SPÓŁDZIELNIA MIESZKANIOWA PODGÓRZE UL. WIELICKA 2 KRAKÓW", "Spółdzielnia Mieszkaniowa Podgórze")]
+    [InlineData("JAN PAWEŁ KOWALSKI", "Jan Paweł Kowalski")]
+    [InlineData("AGNIESZKA I KAROL WICHER", "Agnieszka i Karol Wicher")]
+    [InlineData("Agnieszka i Karol Wicher", "Agnieszka i Karol Wicher")]
+    [InlineData("Zielone Sklepy Marta Wiśniewska ul. Polna, nr 3, lok. 2 Wieliczka", "Zielone Sklepy Marta Wiśniewska")]
+    [InlineData("McDonald's", "McDonald's")]
+    public void DisplayName_KeepsTheKeysWordsInTheBanksSpelling(string counterparty, string name) =>
+        Assert.Equal(name, MerchantNormalizer.DisplayName(counterparty, null));
+
+    [Fact]
+    public void DisplayName_AShopDomainIsShownAsItIs() =>
+        Assert.Equal("pyszne.pl", MerchantNormalizer.DisplayName("PayU S.A. Grunwaldzka 186 Poznan", "pyszne.pl"));
+
     [Fact]
     public void Fold_RemovesDiacriticsAndCase() => Assert.Equal("zazolc gesla jazn lodz", MerchantNormalizer.Fold("ZAŻÓŁĆ GĘŚLĄ JAŹŃ Łódź"));
 }

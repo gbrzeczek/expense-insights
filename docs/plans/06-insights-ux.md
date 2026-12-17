@@ -157,6 +157,11 @@ needs ≥ 4 payments, all within ±2% of the latest (a meal-kit plan, not a lunc
 generator adds such a coffee shop to the fake exports, and the tests check it is not flagged while
 Netflix, Spotify, YouTube Premium and the rent still are. "New" only when it starts at least a cadence after the imports do (otherwise
 it may just predate the first import).
+*Tuned Dec 2026*: a new recurring payment costing under 100 zł a year (an 8 zł yearly fee) isn't
+news and gets no insight; it is still listed under subscriptions. Merchant names on insights and
+the merchants list read as the merchant key's words in the bank's spelling, title-cased when the
+bank wrote them in capitals (`TAURON SPRZEDAŻ SP. Z O.O.` → `Tauron Sprzedaż`), without the
+city, postcode or country; a card's shop domain (`allegro.pl`) is shown as it is.
 
 **Ranking.** Score = min(robust z, 10) × ln(amount at stake). One insight per subject (a category's
 spike and its largest payment are one story; a merchant's subscription or small payments another),

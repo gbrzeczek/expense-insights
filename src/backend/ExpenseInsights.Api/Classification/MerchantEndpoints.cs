@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using ExpenseInsights.Classification;
 using ExpenseInsights.Core.Classification;
 using ExpenseInsights.Core.Transactions;
 using ExpenseInsights.Infrastructure.Classification;
@@ -42,18 +43,23 @@ internal static class MerchantEndpoints
                 && t.ClassificationConfidence < Confidence.ReviewBelow));
         // A few thousand rows at most: grouped in memory, which keeps the SQL simple.
         var rows = await open
-            .Select(t => new { t.MerchantKey, t.Currency, t.Amount, Name = t.MerchantHint ?? t.CounterpartyName, t.CategoryId })
+            .Select(t => new { t.MerchantKey, t.Currency, t.Amount, t.CounterpartyName, t.MerchantHint, t.CategoryId })
             .ToListAsync(ct);
         var groups = rows
             .GroupBy(t => (t.MerchantKey, t.Currency))
-            .Select(g => new
+            .Select(g =>
             {
-                g.Key.MerchantKey,
-                g.Key.Currency,
-                Count = g.Count(),
-                Total = g.Sum(t => t.Amount),
-                Name = g.GroupBy(t => t.Name).OrderByDescending(n => n.Count()).First().Key,
-                Guess = g.Select(t => t.CategoryId).FirstOrDefault(c => c != null),
+                // The most common spelling, shown as `Centroeuropa`, not `CENTROEUROPA SOSNOWIEC 41200 POL`.
+                var (counterparty, hint) = g.GroupBy(t => (t.CounterpartyName, t.MerchantHint)).OrderByDescending(n => n.Count()).First().Key;
+                return new
+                {
+                    g.Key.MerchantKey,
+                    g.Key.Currency,
+                    Count = g.Count(),
+                    Total = g.Sum(t => t.Amount),
+                    Name = MerchantNormalizer.DisplayName(counterparty, hint),
+                    Guess = g.Select(t => t.CategoryId).FirstOrDefault(c => c != null),
+                };
             })
             .ToList();
 

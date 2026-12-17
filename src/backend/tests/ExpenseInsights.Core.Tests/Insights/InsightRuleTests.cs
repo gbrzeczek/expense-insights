@@ -145,6 +145,19 @@ public sealed class InsightRuleTests
     }
 
     [Fact]
+    public void Subscription_NewButCheap_IsNotNews()
+    {
+        var ledger = new Ledger()
+            .Monthly(M(2026, 4), October, 5, 300, Groceries)
+            .Monthly(M(2026, 9), October, 12, 7.99m, Subscriptions, "icloud") // 95.88 zł a year
+            .Monthly(M(2026, 9), October, 14, 8.49m, Subscriptions, "tidal"); // 101.88 zł a year
+
+        var insights = new SubscriptionRule().Evaluate(InsightContext.For(ledger.History(M(2026, 4), D(2026, 10, 31)), October));
+
+        Assert.Equal("tidal", Assert.Single(insights).MerchantKey);
+    }
+
+    [Fact]
     public void Uncategorized_CountsTheMonthsOpenPayments()
     {
         var ledger = new Ledger().Unclassified(D(2026, 10, 3), 40).Unclassified(D(2026, 10, 9), 60).Unclassified(D(2026, 9, 9), 60);

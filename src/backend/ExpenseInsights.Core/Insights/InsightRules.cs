@@ -245,6 +245,12 @@ public sealed class FrequentSmallRule : IInsightRule
 public sealed class SubscriptionRule : IInsightRule
 {
     /// <summary>
+    /// A new recurring payment that costs less than this a year (in the summary currency) isn't news:
+    /// an 8 zł yearly fee shouldn't push out a real story. It still shows in the recurring payments list.
+    /// </summary>
+    public const decimal MinimumYearlyCost = 100;
+
+    /// <summary>
     /// It started after the imports did: one that was paid in the first cadence of the history may
     /// be years old, it just wasn't imported yet.
     /// </summary>
@@ -258,6 +264,11 @@ public sealed class SubscriptionRule : IInsightRule
         {
             if (!before.Contains(payment.MerchantKey) && IsNew(payment, context.History))
             {
+                if (payment.YearlyCost < MinimumYearlyCost)
+                {
+                    continue;
+                }
+
                 // Just unusual (z = k): ranked by what it costs a year.
                 yield return new Insight(
                     InsightType.NewSubscription,

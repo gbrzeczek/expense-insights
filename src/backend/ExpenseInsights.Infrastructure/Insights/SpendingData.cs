@@ -1,3 +1,4 @@
+using ExpenseInsights.Classification;
 using ExpenseInsights.Core.Insights;
 using ExpenseInsights.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,8 @@ public sealed class SpendingData(AppDbContext db)
                 t.CategoryId,
                 t.OffsetsCategoryId,
                 t.MerchantKey,
-                Merchant = t.MerchantHint ?? t.CounterpartyName,
+                t.MerchantHint,
+                t.CounterpartyName,
             })
             .ToListAsync(ct);
         if (rows.Count == 0)
@@ -52,8 +54,15 @@ public sealed class SpendingData(AppDbContext db)
             .Select(b => new { Start = b.PeriodStart!.Value, End = b.PeriodEnd!.Value })
             .ToListAsync(ct);
 
+        // `Centroeuropa`, not `CENTROEUROPA SOSNOWIEC 41200 POL`: insights name merchants in headlines.
+        var names = new Dictionary<(string, string?), string>();
+        string Name(string counterparty, string? hint) =>
+            names.TryGetValue((counterparty, hint), out var name)
+                ? name
+                : names[(counterparty, hint)] = MerchantNormalizer.DisplayName(counterparty, hint);
         var transactions = rows.Select(r => new LedgerTransaction(
-            r.Id, r.TransactionDate, r.Amount, r.Currency, r.Kind, r.Status, r.CategoryId, r.OffsetsCategoryId, r.MerchantKey, r.Merchant, [.. splits[r.Id]]));
+            r.Id, r.TransactionDate, r.Amount, r.Currency, r.Kind, r.Status, r.CategoryId, r.OffsetsCategoryId, r.MerchantKey,
+            Name(r.CounterpartyName, r.MerchantHint), [.. splits[r.Id]]));
         var first = rows.Min(r => r.TransactionDate);
         var last = rows.Max(r => r.TransactionDate);
 
