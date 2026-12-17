@@ -261,7 +261,6 @@
     "spentLink": "Spending: {{amount}}. Show transactions.",
     "noBaseline": "Not enough history to compare.",
     "historyTitle": "Months",
-    "historyThousands": "in thousands of {{currency}}",
     "historyUsual": "usual {{usual}}",
     "historyBar": "{{month}}: {{amount}}",
     "historyBarPartial": "{{month}}: {{amount}} (incomplete)",

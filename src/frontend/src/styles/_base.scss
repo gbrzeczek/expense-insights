@@ -95,17 +95,6 @@ h3 {
   color: var(--color-ink-muted);
 }
 
-// A unit or note after an overline's title, in normal case: `MIESIĄCE · w tys. zł`.
-.overline__aside {
-  font-weight: var(--weight-regular);
-  letter-spacing: normal;
-  text-transform: none;
-
-  &::before {
-    content: '· ';
-  }
-}
-
 .support {
   font-size: var(--text-support);
   line-height: var(--leading-support);

@@ -6,7 +6,6 @@ import {
   ElementRef,
   inject,
   input,
-  LOCALE_ID,
   signal,
   viewChild,
 } from '@angular/core';
@@ -20,6 +19,9 @@ export interface MonthBar {
   readonly sublabel?: string;
   /** Spoken label, e.g. "październik 2026: 4 210,00 zł". */
   readonly description: string;
+  /** For the header while the month is selected: `listopad` and `11 287,41 zł`. */
+  readonly name?: string;
+  readonly total?: string;
   /** Positive spending. */
   readonly amount: number;
   readonly selected?: boolean;
@@ -41,19 +43,10 @@ const OUTLIER_RATIO = 1.4;
 const OUTLIER_HEADROOM = 1.15;
 
 /**
- * Whether the bars' values are shown in thousands (`16,6`), with the unit said once next to the
- * chart's title; otherwise in whole złoty. Short values fit a 48 px column, `16,6 tys.` doesn't.
- */
-export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
-  return bars.some((b) => Math.abs(b.amount) >= 1000);
-}
-
-/**
  * A bar chart of monthly spending from a zero baseline, with an optional dashed line at the usual
- * month. Each bar is labelled on its top: in thousands when any month reaches a thousand (see
- * {@link monthBarsInThousands}; the caller names the unit), else in whole złoty. A month far above
- * the rest is cut off with a break mark instead of setting the scale. With a link, a bar selects
- * its month in place (`replaceUrl`, so Back leaves the screen instead of replaying months). The window doesn't
+ * month. The bars carry no numbers: the header names the selected month and its total, next to
+ * the title the caller projects in. A month far above the rest is cut off with a break mark instead
+ * of setting the scale. With a link, a bar selects its month in place (`replaceUrl`, so Back leaves the screen instead of replaying months). The window doesn't
  * move when the selection does: the chart scrolls sideways and brings the selected month into view.
  * Heights animate when the numbers change; arrow keys move the selection.
  */
@@ -63,6 +56,17 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(keydown)': 'onKey($event)' },
   template: `
+    <div class="head">
+      <ng-content />
+      @if (selected(); as bar) {
+        @if (bar.total) {
+          <p class="head__selected numeric">
+            <span class="head__name">{{ bar.name }}</span>
+            {{ bar.total }}
+          </p>
+        }
+      }
+    </div>
     <div
       class="scroller"
       #scroller
@@ -91,7 +95,6 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
             [attr.aria-current]="bar.selected ? 'date' : null"
           >
             <span class="bars__plot" aria-hidden="true">
-              <span class="bars__value numeric" [style.bottom.%]="bar.top">{{ bar.compact }}</span>
               @if (bar.projectedHeight !== null) {
                 <span class="bars__projection" [style.height.%]="bar.projectedHeight"></span>
               }
@@ -111,9 +114,26 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
   styles: `
     // The strip scrolls inside its card: it must not make the card (and the page) wider.
     :host {
-      display: block;
+      display: grid;
+      gap: var(--space-3);
       min-width: 0;
       contain: inline-size;
+    }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .head__selected {
+      font-size: var(--text-amount);
+      font-weight: var(--weight-medium);
+      color: var(--color-ink);
+    }
+    .head__name {
+      font-weight: var(--weight-regular);
+      color: var(--color-ink-muted);
     }
     .scroller {
       overflow-x: auto;
@@ -145,9 +165,9 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
       --fade-after: var(--space-4);
     }
     .bars {
-      --plot-height: 96px;
-      --value-height: 20px;
-      --label-height: 20px;
+      --plot-height: 120px;
+      --line-height: 20px;
+      --label-height: var(--line-height);
       position: relative;
       display: grid;
       // As wide as all its columns, so the usual line spans the months scrolled out of view too.
@@ -160,10 +180,10 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
     .bars--sublabels {
       --label-height: 36px;
     }
-    // Exactly over the plot area: below the value labels, above the month labels.
+    // Exactly over the plot area, above the month labels.
     .bars__overlay {
       position: absolute;
-      top: calc(var(--value-height) + var(--space-1));
+      top: 0;
       right: 0;
       left: 0;
       height: var(--plot-height);
@@ -178,7 +198,7 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
     }
     .bars__column {
       display: grid;
-      grid-template-rows: var(--value-height) var(--plot-height) var(--label-height);
+      grid-template-rows: var(--plot-height) var(--label-height);
       gap: var(--space-1);
       justify-items: center;
       min-height: var(--touch-target);
@@ -189,24 +209,12 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
       -webkit-tap-highlight-color: transparent;
     }
     // On top of its bar (or projection); the tallest reaches into the row kept above the plot.
-    // The card's colour behind it breaks the usual line where it crosses the value.
-    .bars__value {
-      position: absolute;
-      left: 50%;
-      margin-bottom: var(--space-1);
-      padding-inline: var(--space-1);
-      background: var(--color-surface);
-      transform: translateX(-50%);
-      transition: bottom var(--duration-base) var(--ease);
-    }
-    .bars__value,
     .bars__label {
       font-size: var(--text-meta);
-      line-height: var(--value-height);
+      line-height: var(--line-height);
       white-space: nowrap;
     }
     .bars__label {
-      grid-row: 3;
       display: grid;
       justify-items: center;
       align-content: start;
@@ -215,9 +223,7 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
       line-height: 1.2;
       color: var(--color-ink-subtle);
     }
-    // Row 1 stays empty: room for the tallest bar's value.
     .bars__plot {
-      grid-row: 2;
       position: relative;
       display: flex;
       align-items: flex-end;
@@ -267,7 +273,6 @@ export function monthBarsInThousands(bars: readonly MonthBar[]): boolean {
   `,
 })
 export class MonthBars {
-  private readonly locale = inject(LOCALE_ID);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
 
@@ -292,12 +297,6 @@ export class MonthBars {
   protected readonly rows = computed(() => {
     const max = this.max();
     const bars = this.bars();
-    // `16,6` (thousands; the caller names the unit) or whole złoty when every month is below 1000.
-    const thousands = monthBarsInThousands(bars);
-    const format = new Intl.NumberFormat(this.locale, {
-      minimumFractionDigits: thousands ? 1 : 0,
-      maximumFractionDigits: thousands ? 1 : 0,
-    });
     const height = (amount: number) =>
       max > 0 ? Math.min((Math.max(amount, 0) / max) * 100, 100) : 0;
     return bars.map((bar) => {
@@ -308,10 +307,8 @@ export class MonthBars {
       const barHeight = height(bar.amount);
       return {
         ...bar,
-        compact: format.format(thousands ? bar.amount / 1000 : bar.amount),
         height: barHeight,
         projectedHeight,
-        top: Math.max(barHeight, projectedHeight ?? 0),
         capped: max > 0 && bar.amount > max,
       };
     });
@@ -328,6 +325,7 @@ export class MonthBars {
   protected readonly moreAfter = signal(false);
 
   private readonly selectedIndex = computed(() => this.bars().findIndex((b) => b.selected));
+  protected readonly selected = computed(() => this.bars()[this.selectedIndex()] ?? null);
   private scrolledOnce = false;
 
   constructor() {
