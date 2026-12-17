@@ -80,7 +80,12 @@
 
       @if (bars().length > 1) {
         <section class="card section" [attr.aria-label]="t('insights.historyTitle')">
-          <h2 class="overline">{{ t('insights.historyTitle') }}</h2>
+          <h2 class="overline">
+            {{ t('insights.historyTitle') }}
+            @if (barsUnit(); as unit) {
+              <span class="overline__aside">{{ unit }}</span>
+            }
+          </h2>
           <app-month-bars [bars]="bars()" [usual]="usualMonth()" />
           @if (usualMonth() !== null) {
             <p class="legend support numeric">

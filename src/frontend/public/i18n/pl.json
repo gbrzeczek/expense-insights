@@ -414,6 +414,7 @@
     "spentLink": "Wydatki: {{amount}}. Pokaż transakcje.",
     "noBaseline": "Za krótka historia na porównanie.",
     "historyTitle": "Miesiące",
+    "historyThousands": "w tys. {{currency}}",
     "historyUsual": "zwykle {{usual}}",
     "historyBar": "{{month}}: {{amount}}",
     "historyBarPartial": "{{month}}: {{amount}} (niepełny)",

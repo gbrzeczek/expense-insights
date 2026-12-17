@@ -1,7 +1,7 @@
 import { formatDate } from '@angular/common';
 import { TranslocoService } from '@jsverse/transloco';
 import { formatMoney } from '../../shared/format/money.pipe';
-import { MonthBar } from '../../shared/ui/month-bars';
+import { MonthBar, monthBarsInThousands } from '../../shared/ui/month-bars';
 import { InsightText } from './insight-text';
 import { MonthTotal } from './insights.models';
 
@@ -38,4 +38,21 @@ export function monthBars(months: readonly MonthTotal[], options: MonthBarsOptio
       queryParams: { month: m.month },
     };
   });
+}
+
+/** The unit next to the chart's title when its values are in thousands (`w tys. zł`), else null. */
+export function monthBarsUnit(
+  bars: readonly MonthBar[],
+  currency: string,
+  locale: string,
+  transloco: TranslocoService,
+): string | null {
+  if (!monthBarsInThousands(bars)) {
+    return null;
+  }
+  const symbol =
+    new Intl.NumberFormat(locale, { style: 'currency', currency })
+      .formatToParts(0)
+      .find((part) => part.type === 'currency')?.value ?? currency;
+  return transloco.translate('insights.historyThousands', { currency: symbol });
 }

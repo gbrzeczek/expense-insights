@@ -11,7 +11,7 @@ import { InsightText } from './insight-text';
 import { InsightsApi } from './insights.api';
 import { CategoryDetail } from './insights.models';
 import { isRefreshing, loadOn } from './loaded';
-import { monthBars } from './month-bars-data';
+import { monthBars, monthBarsUnit } from './month-bars-data';
 import { MonthSwitcher, neighbour } from './month-switcher';
 import { TopBar } from '../../shared/ui/top-bar';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -75,6 +75,12 @@ export class CategoryPage {
       text: this.text,
       transloco: this.transloco,
     });
+  });
+
+  /** `w tys. zł` next to the chart's title when the bars are labelled in thousands. */
+  protected readonly barsUnit = computed(() => {
+    const data = this.detail();
+    return data ? monthBarsUnit(this.bars(), data.currency, this.locale, this.transloco) : null;
   });
 
   protected readonly refreshing = computed(() => isRefreshing(this.state()));
