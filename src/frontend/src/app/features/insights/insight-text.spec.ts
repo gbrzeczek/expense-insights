@@ -44,6 +44,51 @@ describe('InsightText', () => {
     );
     expect(view.link).toBe('/overview/transactions');
     expect(view.queryParams).toEqual({ month: '2026-10', category: RESTAURANTS });
+    expect(view.mark).toBe('changeUp');
+    expect(plain(view.summary)).toBe('900,00 zł · zwykle 400,00 zł');
+    expect(view.bars).toEqual([
+      { label: 'październik', amount: 900, current: true },
+      { label: 'zwykle', amount: 400, current: false },
+      { label: 'przed rokiem', amount: 420, current: false },
+    ]);
+  });
+
+  it('leaves out a bar the backend sent no amount for', () => {
+    const view = text.describe(
+      insight({
+        categoryId: RESTAURANTS,
+        direction: 'down',
+        amount: 300,
+        usual: 400,
+        change: -0.25,
+        months: 6,
+      }),
+      '2026-10',
+      'PLN',
+    );
+
+    expect(view.mark).toBe('changeDown');
+    expect(view.bars.map((b) => b.label)).toEqual(['październik', 'zwykle']);
+  });
+
+  it('says a yearly payment once, not "co rok, czyli … rocznie"', () => {
+    const view = text.describe(
+      insight({
+        type: 'newSubscription',
+        merchant: 'Centroeuropa',
+        amount: 8,
+        cadenceDays: 365,
+        yearly: 8,
+      }),
+      '2026-11',
+      'PLN',
+    );
+
+    expect(view.mark).toBe('newSubscription');
+    expect(plain(view.summary)).toBe('8,00 zł co rok');
+    expect(plain(view.evidence)).toBe('8,00 zł co rok.');
+    // Opening the row adds nothing the summary doesn't say: no "Rocznie 8,00 zł".
+    expect(view.detail).toBeUndefined();
   });
 
   it('says "usually nothing" when the baseline is zero', () => {

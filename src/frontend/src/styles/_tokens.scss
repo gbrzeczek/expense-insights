@@ -123,6 +123,8 @@
   // Motion
   --duration-fast: 120ms;
   --duration-base: 180ms;
+  // A row opening in place (insight list): slower, so the content below moves calmly.
+  --duration-expand: 260ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   @include light;
@@ -163,5 +165,6 @@
   :root {
     --duration-fast: 0ms;
     --duration-base: 0ms;
+    --duration-expand: 0ms;
   }
 }

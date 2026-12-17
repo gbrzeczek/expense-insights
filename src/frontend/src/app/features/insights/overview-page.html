@@ -94,21 +94,9 @@
 
       <section class="section refreshable" [attr.aria-labelledby]="'insights-title'">
         <h2 id="insights-title" class="section-title">{{ t('insights.insightsTitle') }}</h2>
-        @for (insight of insights(); track $index) {
-          <app-insight-card
-            [overline]="insight.overline"
-            [headline]="insight.headline"
-            [evidence]="insight.evidence"
-          >
-            <a
-              class="action action--stretched"
-              [routerLink]="insight.link"
-              [queryParams]="insight.queryParams"
-            >
-              {{ insight.action }}
-            </a>
-          </app-insight-card>
-        } @empty {
+        @if (insights().length) {
+          <app-insight-list [insights]="insights()" [currency]="o.currency" />
+        } @else {
           <p class="card support">
             {{ o.usual ? t('insights.insightsNone') : t('insights.insightsNoBaseline') }}
           </p>

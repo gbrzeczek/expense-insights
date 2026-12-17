@@ -4,18 +4,9 @@ import { Params } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { CategoriesStore } from '../../core/categories/categories.store';
 import { formatMoney } from '../../shared/format/money.pipe';
+import { InsightBar, InsightRow } from '../../shared/ui/insight-list';
 import { pluralCategory } from '../import/plural';
 import { Insight, UNCLASSIFIED } from './insights.models';
-
-/** An insight worded for a card: observation, evidence, and where its numbers lead. */
-export interface InsightView {
-  readonly overline: string;
-  readonly headline: string;
-  readonly evidence: string;
-  readonly action: string;
-  readonly link: string;
-  readonly queryParams: Params;
-}
 
 /**
  * Words insights and month phrases through i18n templates (with Polish plural forms). It only
@@ -27,9 +18,11 @@ export class InsightText {
   private readonly categories = inject(CategoriesStore);
   private readonly locale = inject(LOCALE_ID);
 
-  describe(insight: Insight, month: string, currency: string): InsightView {
+  /** An insight as a row: mark, observation, key numbers, comparison bars, where its numbers lead. */
+  describe(insight: Insight, month: string, currency: string): InsightRow {
     const t = (key: string, params: Record<string, unknown> = {}) =>
       this.transloco.translate<string>(`insights.insight.${key}`, params);
+    const compare = (key: string) => this.transloco.translate<string>(`insights.compare.${key}`);
     const money = (amount: number | null) => formatMoney(amount, this.locale, currency);
     const values = {
       merchant: insight.merchant ?? '',
@@ -43,7 +36,15 @@ export class InsightText {
       usualCount: insight.usualCount ?? 0,
       cadence: this.transloco.translate<string>(`insights.cadence.${insight.cadenceDays}`),
     };
+    const up = insight.direction === 'up';
     const category = insight.categoryId ? this.categories.label(insight.categoryId) : '';
+    const colorIndex = insight.categoryId ? this.categories.colorIndex(insight.categoryId) : 6;
+    // Bars only for the amounts the backend sent; a missing one is left out, never guessed.
+    const bars = (...items: [string, number | null, boolean?][]): InsightBar[] =>
+      items
+        .filter((item): item is [string, number, boolean?] => item[1] !== null)
+        .map(([label, amount, current]) => ({ label, amount, current: current ?? false }));
+    const thisMonth = formatDate(`${month}-01`, 'LLLL', this.locale);
     const transactions = (params: Params) => ({
       action: this.transloco.translate<string>('insights.showTransactions'),
       link: '/overview/transactions',
@@ -61,54 +62,103 @@ export class InsightText {
             ? ''
             : ` ${t(`categoryChange.lastYear.${insight.direction}`, values)}`;
         return {
+          mark: up ? 'changeUp' : 'changeDown',
+          colorIndex,
           overline: category,
           headline: t(`categoryChange.${insight.direction}`),
+          summary:
+            insight.change === null
+              ? t('categoryChange.summary.fromZero', values)
+              : t('categoryChange.summary.compared', values),
           evidence: evidence + lastYear,
+          bars: bars(
+            [thisMonth, insight.amount, true],
+            [compare('usual'), insight.usual],
+            [compare('lastYear'), insight.lastYear],
+          ),
           ...transactions({ category: insight.categoryId }),
         };
       }
       case 'pace':
         return {
+          mark: up ? 'paceUp' : 'paceDown',
+          colorIndex: 6,
           overline: t('pace.overline'),
           headline: t(`pace.${insight.direction}`),
+          summary: t('pace.summary', values),
           evidence: t('pace.evidence', values),
+          bars: bars(
+            [compare('soFar'), insight.soFar],
+            [compare('forecast'), insight.amount, true],
+            [compare('usual'), insight.usual],
+          ),
           ...transactions({}),
         };
       case 'largePayment':
         return {
+          mark: 'largePayment',
+          colorIndex,
           overline: category,
           headline: t('largePayment.headline', values),
+          summary: t('largePayment.summary', values),
           evidence: t('largePayment.evidence', values),
+          bars: bars(
+            [compare('payment'), insight.amount, true],
+            [compare('usualPayment'), insight.usual],
+          ),
           ...transactions({ category: insight.categoryId, merchant: insight.merchantKey }),
         };
       case 'frequentSmall':
         return {
+          mark: 'frequentSmall',
+          colorIndex,
           overline: category,
           headline: t('frequentSmall.headline', values),
+          summary: t(`frequentSmall.summary.${this.plural(values.count)}`, values),
           evidence: t(`frequentSmall.evidence.${this.plural(values.count)}`, values),
+          bars: bars([thisMonth, insight.amount, true], [compare('usual'), insight.usual]),
           ...transactions({ merchant: insight.merchantKey }),
         };
-      case 'newSubscription':
+      case 'newSubscription': {
+        // Paid once a year: "co rok, czyli … rocznie" would say the same amount twice.
+        const yearly = (insight.cadenceDays ?? 0) >= 365;
         return {
+          mark: 'newSubscription',
+          colorIndex,
           overline: category,
           headline: t('newSubscription.headline', values),
-          evidence: t('newSubscription.evidence', values),
+          summary: t('newSubscription.summary', values),
+          evidence: t(
+            yearly ? 'newSubscription.evidenceYearly' : 'newSubscription.evidence',
+            values,
+          ),
+          detail: yearly ? undefined : t('newSubscription.detail', values),
+          bars: [],
           action: this.transloco.translate<string>('insights.showSubscriptions'),
           link: '/overview/subscriptions',
           queryParams: {},
         };
+      }
       case 'subscriptionPriceChange':
         return {
+          mark: up ? 'priceUp' : 'priceDown',
+          colorIndex,
           overline: category,
           headline: t('subscriptionPriceChange.headline', values),
+          summary: t('subscriptionPriceChange.summary', values),
           evidence: t(`subscriptionPriceChange.evidence.${insight.direction}`, values),
+          bars: bars([compare('now'), insight.amount, true], [compare('before'), insight.usual]),
           ...transactions({ merchant: insight.merchantKey }),
         };
       case 'uncategorized':
         return {
+          mark: 'uncategorized',
+          colorIndex: 6,
           overline: t('uncategorized.overline'),
           headline: t(`uncategorized.headline.${this.plural(values.count)}`, values),
+          summary: t('uncategorized.summary', values),
           evidence: t('uncategorized.evidence', values),
+          bars: [],
           ...transactions({ category: UNCLASSIFIED }),
           action: t('uncategorized.action'),
         };

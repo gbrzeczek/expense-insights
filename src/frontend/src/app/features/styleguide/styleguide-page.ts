@@ -10,7 +10,8 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MoneyPipe } from '../../shared/format/money.pipe';
 import { CategoryBreakdown, CategoryShare } from '../../shared/ui/category-breakdown';
-import { InsightCard } from '../../shared/ui/insight-card';
+import { InsightList, InsightRow } from '../../shared/ui/insight-list';
+import { InsightMark, InsightMarkKind } from '../../shared/ui/insight-mark';
 import { SummaryCard } from '../../shared/ui/summary-card';
 import { TransactionRow } from '../../shared/ui/transaction-row';
 import { SAMPLE_CATEGORIES, SAMPLE_MONTH, SAMPLE_TRANSACTIONS } from './sample-data';
@@ -25,7 +26,8 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
   imports: [
     TranslocoDirective,
     SummaryCard,
-    InsightCard,
+    InsightList,
+    InsightMark,
     TransactionRow,
     CategoryBreakdown,
     MoneyPipe,
@@ -70,6 +72,47 @@ export class StyleguidePage {
       previous: this.money.transform(restaurants.previousGrosze / 100),
     };
   });
+
+  /** The sample insight as a row; `t` is the template's translate function. */
+  protected insightRows(t: (key: string, params?: object) => string): InsightRow[] {
+    const restaurants = SAMPLE_CATEGORIES.find((c) => c.name === 'Restauracje')!;
+    const facts = this.insight();
+    return [
+      {
+        mark: 'changeDown',
+        colorIndex: restaurants.colorIndex,
+        overline: t('overview.insightOverline'),
+        headline: t('overview.insightHeadline', { percent: facts.percent }),
+        summary: t('overview.insightSummary', facts),
+        evidence: t('overview.insightEvidence', facts),
+        bars: [
+          {
+            label: t('overview.insightThisMonth'),
+            amount: restaurants.currentGrosze / 100,
+            current: true,
+          },
+          { label: t('overview.insightLastMonth'), amount: restaurants.previousGrosze / 100 },
+        ],
+        action: t('overview.insightAction'),
+        link: '/styleguide',
+        queryParams: {},
+      },
+    ];
+  }
+
+  /** Every insight mark, in a category colour that suits it. */
+  protected readonly marks: { kind: InsightMarkKind; color: number }[] = [
+    { kind: 'changeUp', color: 2 },
+    { kind: 'changeDown', color: 3 },
+    { kind: 'paceUp', color: 6 },
+    { kind: 'paceDown', color: 6 },
+    { kind: 'largePayment', color: 4 },
+    { kind: 'frequentSmall', color: 1 },
+    { kind: 'newSubscription', color: 1 },
+    { kind: 'priceUp', color: 5 },
+    { kind: 'priceDown', color: 5 },
+    { kind: 'uncategorized', color: 6 },
+  ];
 
   protected readonly colorTokens = [
     'bg',

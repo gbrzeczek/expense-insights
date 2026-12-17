@@ -42,7 +42,10 @@
       "insightAction": "Zobacz transakcje",
       "byCategory": "Wydatki według kategorii",
       "recent": "Ostatnie transakcje",
-      "seeAll": "Zobacz wszystkie"
+      "seeAll": "Zobacz wszystkie",
+      "insightSummary": "{{current}} · we wrześniu {{previous}}",
+      "insightThisMonth": "październik",
+      "insightLastMonth": "wrzesień"
     },
     "typography": {
       "heading": "Typografia",
@@ -55,7 +58,8 @@
     },
     "colors": {
       "heading": "Kolory",
-      "charts": "Kolory kategorii"
+      "charts": "Kolory kategorii",
+      "marks": "Znaczniki obserwacji"
     },
     "controls": {
       "heading": "Kontrolki",
@@ -449,17 +453,23 @@
         "lastYear": {
           "up": "Więcej niż przed rokiem ({{lastYear}}).",
           "down": "Mniej niż przed rokiem ({{lastYear}})."
+        },
+        "summary": {
+          "compared": "{{amount}} · zwykle {{usual}}",
+          "fromZero": "{{amount}} · zwykle nic"
         }
       },
       "pace": {
         "overline": "Tempo wydatków",
         "up": "W tym tempie miesiąc wyjdzie drożej niż zwykle",
         "down": "W tym tempie miesiąc wyjdzie taniej niż zwykle",
-        "evidence": "Do tej pory {{soFar}}. Prognoza {{amount}}, zwykle {{usual}}."
+        "evidence": "Do tej pory {{soFar}}. Prognoza {{amount}}, zwykle {{usual}}.",
+        "summary": "prognoza {{amount}} · zwykle {{usual}}"
       },
       "largePayment": {
         "headline": "Duża płatność: {{merchant}}",
-        "evidence": "{{amount}}: najwięcej w tej kategorii od roku. Zwykle {{usual}}."
+        "evidence": "{{amount}}: najwięcej w tej kategorii od roku. Zwykle {{usual}}.",
+        "summary": "{{amount}} · zwykle {{usual}}"
       },
       "frequentSmall": {
         "headline": "Częstsze drobne zakupy: {{merchant}}",
@@ -468,18 +478,28 @@
           "few": "{{count}} płatności, razem {{amount}}; zwykle {{usualCount}}, razem {{usual}}.",
           "many": "{{count}} płatności, razem {{amount}}; zwykle {{usualCount}}, razem {{usual}}.",
           "other": "{{count}} płatności, razem {{amount}}; zwykle {{usualCount}}, razem {{usual}}."
+        },
+        "summary": {
+          "one": "{{count}} płatność · zwykle {{usualCount}}",
+          "few": "{{count}} płatności · zwykle {{usualCount}}",
+          "many": "{{count}} płatności · zwykle {{usualCount}}",
+          "other": "{{count}} płatności · zwykle {{usualCount}}"
         }
       },
       "newSubscription": {
         "headline": "Nowa płatność cykliczna: {{merchant}}",
-        "evidence": "{{amount}} {{cadence}}, czyli {{yearly}} rocznie."
+        "evidence": "{{amount}} {{cadence}}, czyli {{yearly}} rocznie.",
+        "summary": "{{amount}} {{cadence}}",
+        "evidenceYearly": "{{amount}} {{cadence}}.",
+        "detail": "Rocznie {{yearly}}."
       },
       "subscriptionPriceChange": {
         "headline": "Zmiana ceny: {{merchant}}",
         "evidence": {
           "up": "Teraz {{amount}} zamiast {{usual}}, o {{percent}} więcej: {{yearly}} rocznie.",
           "down": "Teraz {{amount}} zamiast {{usual}}, o {{percent}} mniej: {{yearly}} rocznie."
-        }
+        },
+        "summary": "{{amount}} zamiast {{usual}}"
       },
       "uncategorized": {
         "overline": "Do uporządkowania",
@@ -490,7 +510,8 @@
           "other": "{{count}} transakcji czeka na kategorię"
         },
         "evidence": "Razem {{amount}}.",
-        "action": "Przypisz kategorie"
+        "action": "Przypisz kategorie",
+        "summary": "razem {{amount}}"
       }
     },
     "category": {
@@ -536,6 +557,16 @@
       "projected": "Prognoza",
       "through": "Dane do",
       "income": "Wpływy"
+    },
+    "compare": {
+      "usual": "zwykle",
+      "lastYear": "przed rokiem",
+      "soFar": "do tej pory",
+      "forecast": "prognoza",
+      "payment": "ta płatność",
+      "usualPayment": "zwykle",
+      "now": "teraz",
+      "before": "wcześniej"
     }
   },
   "pwa": {

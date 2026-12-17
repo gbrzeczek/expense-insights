@@ -169,9 +169,22 @@ Warm paper background. Minimal navigation with an active state in soft olive. A 
 
 Small muted label, one prominent amount, concise period-over-period comparison. Avoid multiple competing hero numbers. Use tabular numerals and local currency formatting, e.g. `4 285,60 zł` for Polish locale.
 
-### Insight card
+### Insight row
 
 Write a human observation first, quantitative evidence second, optional action third. Example: “Dining spending fell by 8% compared with last month.” Never substitute vague encouragement for actionable information. Mention comparison period and calculation basis.
+
+Insights are compact rows in one card (`shared/ui/insight-list.ts`): a mark, the category (or the
+kind of insight) as an overline, the observation in the editorial serif at section size, and its key
+numbers on one sans line under it. A row opens in place (`--duration-expand`, height only; nothing
+else moves) to show comparison bars (this month against the usual, a year ago, the old price) or a
+line the summary doesn't already say, then the link to the numbers. One row is open at a time; the
+top one starts open. Opened content never repeats the summary.
+
+The mark (`shared/ui/insight-mark.ts`) is a tiny chart of what the insight says, drawn from the app
+icon's rounded bars: flat fills, no outlines, the category's `--chart-n` with context bars at 40%
+and the tile at 16%. One per insight type (more or less than usual, pace, one large payment, many
+small ones, a new recurring payment, a price change, uncategorized: a dashed, empty bar). Don't
+substitute generic pictograms; a new insight type gets a new mark in the same vocabulary.
 
 ### Transaction row
 
@@ -249,7 +262,7 @@ body { background: var(--color-bg); color: var(--color-ink); font-family: var(--
 | --- | --- |
 | Tokens (colours, type scale, spacing, radii, motion), light + dark | `src/frontend/src/styles/_tokens.scss` |
 | Element defaults and shared classes (`.display`, `.page-title`, `.section-title`, `.overline`, `.support`, `.numeric`, `.card`, `.button`, `.button--secondary`, `.field*`, `.visually-hidden`) | `src/frontend/src/styles/_base.scss` |
-| Summary card, insight card, transaction row, category breakdown (optionally linked rows), month bars | `src/frontend/src/app/shared/ui/` |
+| Summary card, insight list and insight marks, transaction row, category breakdown (optionally linked rows), month bars | `src/frontend/src/app/shared/ui/` |
 | Money (`1 234,56 zł`, typographic minus, optional `+`) and date (`28.10.2026`) pipes | `src/frontend/src/app/shared/format/` |
 | Living style guide on fictional data (dev builds only) | `/styleguide` → `src/frontend/src/app/features/styleguide/` |
 | App icon and favicon (three category bars on paper); PNG/ICO are generated with `npm run icons` | `src/frontend/branding/*.svg`, `src/frontend/public/favicon.svg` |
@@ -321,7 +334,7 @@ All dark text pairs are ≥ 4.5:1 (ink-subtle 4.8) and chart hues ≥ 6:1 on the
   app has its own pull to refresh). Sticky headers sit under `--topbar-height`.
 
 - `--color-accent-text` and `--color-on-accent` tokens (see audit).
-- Insight cards have a 3 px olive left rule as their only accent; the headline uses the editorial
-  serif at page-heading size.
+- Insights are expandable rows with their own marks (see *Insight row*); the headline uses the
+  editorial serif at section size.
 - Mobile bottom navigation marks the active item with a soft olive pill behind the icon.
 

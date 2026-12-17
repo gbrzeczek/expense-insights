@@ -6,7 +6,7 @@ import { CategoriesStore } from '../../core/categories/categories.store';
 import { DisplayDatePipe } from '../../shared/format/display-date.pipe';
 import { MoneyPipe } from '../../shared/format/money.pipe';
 import { CategoryBreakdown, CategoryShare } from '../../shared/ui/category-breakdown';
-import { InsightCard } from '../../shared/ui/insight-card';
+import { InsightList } from '../../shared/ui/insight-list';
 import { MonthBar, MonthBars } from '../../shared/ui/month-bars';
 import { Swipe, SwipeDirection } from '../../shared/ui/swipe';
 import { InsightText } from './insight-text';
@@ -33,7 +33,7 @@ import { Skeleton } from '../../shared/ui/skeleton';
     MoneyPipe,
     DisplayDatePipe,
     CategoryBreakdown,
-    InsightCard,
+    InsightList,
     MonthBars,
     MonthSwitcher,
     Swipe,

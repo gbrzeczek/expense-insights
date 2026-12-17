@@ -42,7 +42,10 @@
       "insightAction": "See transactions",
       "byCategory": "Spending by category",
       "recent": "Recent transactions",
-      "seeAll": "See all"
+      "seeAll": "See all",
+      "insightSummary": "{{current}} · in September {{previous}}",
+      "insightThisMonth": "October",
+      "insightLastMonth": "September"
     },
     "typography": {
       "heading": "Typography",
@@ -55,7 +58,8 @@
     },
     "colors": {
       "heading": "Colours",
-      "charts": "Category colours"
+      "charts": "Category colours",
+      "marks": "Insight marks"
     },
     "controls": {
       "heading": "Controls",
@@ -296,35 +300,49 @@
         "lastYear": {
           "up": "More than a year ago ({{lastYear}}).",
           "down": "Less than a year ago ({{lastYear}})."
+        },
+        "summary": {
+          "compared": "{{amount}} · usually {{usual}}",
+          "fromZero": "{{amount}} · usually nothing"
         }
       },
       "pace": {
         "overline": "Spending pace",
         "up": "At this pace the month will cost more than usual",
         "down": "At this pace the month will cost less than usual",
-        "evidence": "So far {{soFar}}. Projected {{amount}}, usually {{usual}}."
+        "evidence": "So far {{soFar}}. Projected {{amount}}, usually {{usual}}.",
+        "summary": "forecast {{amount}} · usually {{usual}}"
       },
       "largePayment": {
         "headline": "Large payment: {{merchant}}",
-        "evidence": "{{amount}}: the most in this category in a year. Usually {{usual}}."
+        "evidence": "{{amount}}: the most in this category in a year. Usually {{usual}}.",
+        "summary": "{{amount}} · usually {{usual}}"
       },
       "frequentSmall": {
         "headline": "More small purchases: {{merchant}}",
         "evidence": {
           "one": "{{count}} payment, {{amount}} in total; usually {{usualCount}}, {{usual}}.",
           "other": "{{count}} payments, {{amount}} in total; usually {{usualCount}}, {{usual}}."
+        },
+        "summary": {
+          "one": "{{count}} payment · usually {{usualCount}}",
+          "other": "{{count}} payments · usually {{usualCount}}"
         }
       },
       "newSubscription": {
         "headline": "New recurring payment: {{merchant}}",
-        "evidence": "{{amount}} {{cadence}}, {{yearly}} a year."
+        "evidence": "{{amount}} {{cadence}}, {{yearly}} a year.",
+        "summary": "{{amount}} {{cadence}}",
+        "evidenceYearly": "{{amount}} {{cadence}}.",
+        "detail": "{{yearly}} a year."
       },
       "subscriptionPriceChange": {
         "headline": "Price change: {{merchant}}",
         "evidence": {
           "up": "Now {{amount}} instead of {{usual}}, {{percent}} more: {{yearly}} a year.",
           "down": "Now {{amount}} instead of {{usual}}, {{percent}} less: {{yearly}} a year."
-        }
+        },
+        "summary": "{{amount}} instead of {{usual}}"
       },
       "uncategorized": {
         "overline": "To sort out",
@@ -333,7 +351,8 @@
           "other": "{{count}} transactions need a category"
         },
         "evidence": "{{amount}} in total.",
-        "action": "Assign categories"
+        "action": "Assign categories",
+        "summary": "{{amount}} in total"
       }
     },
     "category": {
@@ -377,6 +396,16 @@
       "projected": "Projected",
       "through": "Data through",
       "income": "Income"
+    },
+    "compare": {
+      "usual": "usual",
+      "lastYear": "a year ago",
+      "soFar": "so far",
+      "forecast": "forecast",
+      "payment": "this payment",
+      "usualPayment": "usual",
+      "now": "now",
+      "before": "before"
     }
   },
   "pwa": {

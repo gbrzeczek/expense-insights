@@ -91,8 +91,8 @@ describe('OverviewPage', () => {
     ]);
   });
 
-  it('shows the ranked insight cards, each leading to its numbers', async () => {
-    const { el } = await render(
+  it('shows the ranked insights as rows, the top one open, each leading to its numbers', async () => {
+    const { el, fixture } = await render(
       overview({
         insights: [
           insight({ categoryId: GROCERIES, amount: 2400, usual: 1500, change: 0.6, months: 6 }),
@@ -101,13 +101,32 @@ describe('OverviewPage', () => {
       }),
     );
 
-    const cards = el.querySelectorAll('app-insight-card');
-    expect(cards).toHaveLength(2);
-    expect(text(cards[0].querySelector('h3'))).toBe('Wyższe wydatki niż zwykle');
-    expect(text(cards[1].querySelector('h3'))).toBe('3 transakcje czekają na kategorię');
-    expect(cards[1].querySelector('a')!.getAttribute('href')).toBe(
+    const rows = el.querySelectorAll('.insight');
+    const toggles = el.querySelectorAll<HTMLButtonElement>('.insight__toggle');
+    expect(rows).toHaveLength(2);
+    expect(text(rows[0].querySelector('.insight__headline'))).toBe('Wyższe wydatki niż zwykle');
+    expect(text(rows[0].querySelector('.insight__summary'))).toBe(
+      '2 400,00 zł · zwykle 1 500,00 zł',
+    );
+    expect(text(rows[1].querySelector('.insight__headline'))).toBe(
+      '3 transakcje czekają na kategorię',
+    );
+    expect(toggles[0].getAttribute('aria-expanded')).toBe('true');
+    expect(toggles[1].getAttribute('aria-expanded')).toBe('false');
+    expect(rows[0].querySelectorAll('.compare__row')).toHaveLength(2);
+
+    // One open at a time: opening the second closes the first.
+    toggles[1].click();
+    fixture.detectChanges();
+    expect(toggles[0].getAttribute('aria-expanded')).toBe('false');
+    expect(toggles[1].getAttribute('aria-expanded')).toBe('true');
+    expect(rows[1].querySelector('a')!.getAttribute('href')).toBe(
       '/overview/transactions?month=2026-09&category=none',
     );
+
+    toggles[1].click();
+    fixture.detectChanges();
+    expect(toggles[1].getAttribute('aria-expanded')).toBe('false');
   });
 
   it('says so when nothing stands out', async () => {

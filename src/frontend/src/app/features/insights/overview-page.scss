@@ -33,23 +33,3 @@
   justify-items: start;
   gap: var(--space-4);
 }
-
-// The whole insight card is the link to its numbers, as a native card is one tap target; the
-// visible link stays as the label.
-app-insight-card {
-  position: relative;
-  display: block;
-  border-radius: var(--radius-card);
-  transition: filter var(--duration-fast) var(--ease);
-
-  &:has(a[data-pressed]) {
-    filter: brightness(0.97);
-  }
-}
-
-.action--stretched::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-card);
-}

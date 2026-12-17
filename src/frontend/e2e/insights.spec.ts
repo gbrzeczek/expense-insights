@@ -171,12 +171,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'We wrześniu wydatki były o 13% wyższe niż zwykle',
     );
-    await expect(page.locator('app-insight-card')).toHaveCount(3);
+    await expect(page.locator('.insight')).toHaveCount(3);
     await noHorizontalScroll(page);
     await shot('overview');
 
     // Every tappable thing is at least 44 px tall.
-    for (const link of await page.locator('.breakdown__row--link, .bars__column, .action').all()) {
+    for (const link of await page
+      .locator(
+        '.breakdown__row--link, .bars__column, .action, .insight__toggle, .insight--open .insight__action',
+      )
+      .all()) {
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
 
@@ -204,7 +208,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('choosing another month keeps the screen where it is', async ({ page }) => {
   await mockApi(page);
   await page.goto('/overview?month=2026-09');
-  await expect(page.locator('app-insight-card')).toHaveCount(3);
+  await expect(page.locator('.insight')).toHaveCount(3);
   const historyLength = await page.evaluate(() => history.length);
 
   // The next month answers slowly: what is on screen stays, a little faded.
