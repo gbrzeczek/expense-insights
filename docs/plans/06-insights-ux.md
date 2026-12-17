@@ -172,9 +172,9 @@ message syntax. Every number in a card comes from the API, including percentages
 yearly costs.
 
 **API** (all scoped to the current user, each with a route isolation test):
-`GET /api/insights/overview?month=yyyy-MM` (headline numbers, usual, projection, the last six
-months, categories, ranked insights, upcoming recurring payments), `GET /api/insights/categories/{id}`
-(month vs. usual, 12-month trend, top merchants), `GET /api/insights/transactions?month&category&merchant`
+`GET /api/insights/overview?month=yyyy-MM` (headline numbers, usual, projection, the latest 24
+months whichever month is selected (plan 10, D39), categories, ranked insights, upcoming recurring payments), `GET /api/insights/categories/{id}`
+(month vs. usual, trend over the latest 24 months, top merchants), `GET /api/insights/transactions?month&category&merchant`
 (the transactions behind any number, with what each counts for; `category=none` is unclassified),
 `GET /api/insights/subscriptions`.
 

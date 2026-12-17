@@ -1,12 +1,10 @@
 <ng-container *transloco="let t">
-  <button
-    type="button"
-    class="sheet__backdrop"
-    [attr.aria-label]="t('transactions.sheet.close')"
-    (click)="closed.emit()"
-  ></button>
-  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-heading">
-    <div class="sheet__handle" aria-hidden="true"></div>
+  <app-bottom-sheet
+    #sheet
+    [labelledBy]="'sheet-heading'"
+    [closeLabel]="t('transactions.sheet.close')"
+    (closed)="closed.emit()"
+  >
     @if (item(); as tx) {
       <header class="sheet__header">
         <div class="sheet__title">
@@ -42,9 +40,6 @@
         } @else if (tx.source === 'userCorrection') {
           <p class="support">{{ t('transactions.reason.userCorrection') }}</p>
         }
-        <p class="support">
-          {{ t(tx.categoryId ? 'transactions.sheet.pickHint' : 'transactions.sheet.pickFirst') }}
-        </p>
         <app-category-picker
           [suggestions]="detail()!.suggestions"
           [current]="tx.categoryId"
@@ -111,13 +106,17 @@
     } @else if (failed()) {
       <p class="support" role="alert">{{ t('transactions.sheet.loadError') }}</p>
     } @else {
-      <p class="support" role="status">{{ t('transactions.loading') }}</p>
+      <app-skeleton [shapes]="['short', 'line', 'row', 'row']" />
     }
     @if (failed() && item()) {
       <p class="support" role="alert">{{ t('transactions.sheet.saveError') }}</p>
     }
-    <button type="button" class="button button--secondary sheet__close" (click)="closed.emit()">
+    <button
+      type="button"
+      class="button button--secondary sheet__close"
+      (click)="sheet.requestClose()"
+    >
       {{ t('transactions.sheet.close') }}
     </button>
-  </section>
+  </app-bottom-sheet>
 </ng-container>

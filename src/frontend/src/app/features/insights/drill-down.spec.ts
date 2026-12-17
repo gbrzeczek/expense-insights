@@ -115,9 +115,8 @@ describe('drill-down screens', () => {
     expect(text(el.querySelector('.overline'))).toBe('wrzesień 2026');
     expect(plain(text(el.querySelector('.total__amount')))).toBe('33,50 zł');
     expect(el.querySelectorAll('app-transaction-row')).toHaveLength(2);
-    expect(el.querySelector('.back')!.getAttribute('href')).toBe(
-      `/overview/categories/${GROCERIES}?month=2026-09`,
-    );
+    // Back leads to the category the number came from.
+    expect(el.querySelector('.bar__back')!.getAttribute('aria-label')).toBe('Wróć: Spożywcze');
   });
 
   it('subscriptions: totals, badges and the previous price', async () => {

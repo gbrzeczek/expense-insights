@@ -2,13 +2,18 @@
   "app": {
     "name": "Wydatki"
   },
+  "common": {
+    "reloadFailed": "Nie udało się odświeżyć danych.",
+    "loading": "Wczytywanie…"
+  },
   "nav": {
     "label": "Nawigacja główna",
     "overview": "Przegląd",
     "transactions": "Transakcje",
     "categories": "Kategorie",
     "import": "Import",
-    "account": "Konto"
+    "account": "Konto",
+    "backTo": "Wróć: {{to}}"
   },
   "summary": {
     "change": {
@@ -63,10 +68,10 @@
     }
   },
   "import": {
-    "intro": "Wgraj plik CSV z historią transakcji wyeksportowany z Moje ING. Możesz wgrywać nakładające się okresy: te same transakcje nie zostaną dodane dwa razy.",
+    "intro": "Plik CSV z Moje ING. Te same transakcje nie dodadzą się dwa razy.",
     "pick": "Wybierz plik CSV",
     "pickAnother": "Wybierz kolejny plik",
-    "hint": "Eksport z ING Banku Śląskiego, do 5 MB.",
+    "hint": "CSV z ING, do 5 MB.",
     "uploading": "Wysyłanie pliku {{name}}",
     "processing": "Przetwarzanie pliku {{name}}…",
     "progressLabel": "Postęp wysyłania",
@@ -88,7 +93,6 @@
         "other": "{{count}} duplikatu"
       },
       "alreadyImported": "Ten plik został już zaimportowany {{date}}.",
-      "alreadyImportedHint": "Nic nie zmieniono.",
       "period": "okres {{from}}–{{to}}",
       "expired": {
         "one": "{{count}} blokada karty nie pojawiła się w nowszym wyciągu i została oznaczona jako wygasła.",
@@ -112,6 +116,9 @@
         "few": "Błędy w {{count}} wierszach",
         "many": "Błędy w {{count}} wierszach",
         "other": "Błędy w {{count}} wiersza"
+      },
+      "all": {
+        "passed": "Sumy i salda zgadzają się z wyciągiem."
       }
     },
     "warnings": {
@@ -195,7 +202,7 @@
   "invitations": {
     "title": "Zaproszenia",
     "back": "Konto",
-    "intro": "Zalogować się mogą tylko osoby z zaproszeniem. Wpisz adres konta Google osoby, którą chcesz zaprosić.",
+    "intro": "Adres konta Google osoby, którą chcesz zaprosić.",
     "email": "Adres e-mail",
     "placeholder": "np. anna@gmail.com",
     "submit": "Zaproś",
@@ -249,8 +256,6 @@
   },
   "transactions": {
     "shortcuts": "Porządkowanie kategorii",
-    "reviewHint": "Zgadnięte kategorie, po kolei.",
-    "merchantsHint": "Cały sprzedawca jednym dotknięciem.",
     "search": "Szukaj",
     "searchPlaceholder": "Sklep, tytuł lub kwota",
     "filterLabel": "Pokaż",
@@ -260,7 +265,7 @@
       "review": "Do sprawdzenia"
     },
     "empty": {
-      "all": "Nie ma jeszcze transakcji. Zaimportuj wyciąg, żeby je zobaczyć.",
+      "all": "Nie ma jeszcze transakcji.",
       "unclassified": "Wszystkie transakcje mają kategorię.",
       "review": "Nie ma nic do sprawdzenia."
     },
@@ -282,28 +287,27 @@
     },
     "applyToAllError": "Nie udało się zastosować zmiany do wszystkich transakcji.",
     "reason": {
-      "ownAccount": "Przelew między Twoimi kontami z wyciągu.",
-      "refund": "Wpływ od sprzedawcy, więc to zwrot.",
-      "userAccount": "Twoja reguła dla odbiorcy: {{value}}.",
-      "merchantExact": "Reguła dla sprzedawcy „{{value}}”.",
-      "merchantContains": "Reguła dla sprzedawcy „{{value}}”.",
-      "merchantSimilar": "Nazwa podobna do „{{value}}”, dlatego do sprawdzenia.",
-      "titleKeyword": "Tytuł zawiera „{{value}}”.",
-      "accountHolderIncoming": "Od osoby o Twoim imieniu i nazwisku z konta spoza wyciągu, np. firmowego. Do sprawdzenia.",
-      "accountHolderOutgoing": "Do osoby o Twoim imieniu i nazwisku na konto spoza wyciągu. Do sprawdzenia.",
+      "ownAccount": "Przelew między Twoimi kontami.",
+      "refund": "Zwrot od sprzedawcy.",
+      "userAccount": "Twoja reguła: {{value}}.",
+      "merchantExact": "Reguła: „{{value}}”.",
+      "merchantContains": "Reguła: „{{value}}”.",
+      "merchantSimilar": "Podobne do „{{value}}”.",
+      "titleKeyword": "Tytuł: „{{value}}”.",
+      "accountHolderIncoming": "Od Ciebie, z konta spoza wyciągu.",
+      "accountHolderOutgoing": "Do Ciebie, na konto spoza wyciągu.",
       "personOutgoing": "Przelew do osoby.",
       "personIncoming": "Przelew od osoby.",
-      "similarTo": "Podobne do: „{{value}}” (z kategorii, które już nadano).",
-      "categoryAnchor": "Nazwa pasuje do: „{{value}}”.",
-      "userCorrection": "Kategoria wybrana przez Ciebie."
+      "similarTo": "Podobne do „{{value}}”.",
+      "categoryAnchor": "Pasuje do „{{value}}”.",
+      "userCorrection": "Wybrana przez Ciebie."
     },
     "sheet": {
       "close": "Zamknij",
       "category": "Kategoria",
-      "pickHint": "Wybierz inną kategorię jednym dotknięciem.",
       "offsets": "Zwrot kosztów",
       "offsetsNone": "Nie, to przychód",
-      "offsetsHint": "Jeśli ktoś oddaje Ci pieniądze za zakupy, wybierz ich kategorię: kwota pomniejszy wydatki zamiast zwiększać przychody.",
+      "offsetsHint": "Kwota pomniejszy wydatki w wybranej kategorii.",
       "details": "Szczegóły z banku",
       "title": "Tytuł",
       "counterparty": "Kontrahent",
@@ -313,24 +317,22 @@
       "originalAmount": "Kwota w walucie",
       "raw": "Oryginalny wiersz",
       "loadError": "Nie udało się wczytać transakcji.",
-      "saveError": "Nie udało się zapisać zmiany. Spróbuj ponownie.",
-      "pickFirst": "Wybierz kategorię jednym dotknięciem."
+      "saveError": "Nie udało się zapisać zmiany. Spróbuj ponownie."
     }
   },
   "review": {
     "title": "Do sprawdzenia",
-    "intro": "Kategorie zgadnięte z niepewnych przesłanek. Potwierdź albo wybierz inną.",
     "position": "{{current}} z {{total}}",
     "guess": "Proponowana kategoria",
     "confirm": "Zgadza się",
     "other": "Albo wybierz inną",
     "skip": "Pomiń",
     "done": "Wszystko sprawdzone.",
-    "doneHint": "Nowe propozycje pojawią się po kolejnym imporcie."
+    "progressLabel": "Postęp sprawdzania"
   },
   "merchants": {
     "title": "Według sprzedawcy",
-    "intro": "Sprzedawcy, których transakcje nie mają jeszcze pewnej kategorii, od największych. Jedno dotknięcie oznacza wszystkie ich transakcje i tworzy regułę na przyszłość.",
+    "intro": "Jedna kategoria dla wszystkich transakcji sprzedawcy, także przyszłych.",
     "progress": "{{percent}}% wydatków skategoryzowanych",
     "progressLabel": "Skategoryzowane wydatki",
     "progressDetail": "{{categorized}} z {{total}}, licząc kwoty",
@@ -340,7 +342,6 @@
       "many": "{{count}} transakcji",
       "other": "{{count}} transakcji"
     },
-    "pickHint": "Kategoria dla wszystkich transakcji tego sprzedawcy:",
     "labelled": {
       "one": "Oznaczono {{count}} transakcję jako: {{category}}.",
       "few": "Oznaczono {{count}} transakcje jako: {{category}}.",
@@ -350,7 +351,7 @@
     "done": "Wszyscy sprzedawcy mają kategorie."
   },
   "categoriesPage": {
-    "intro": "Zmieniaj nazwy, ukrywaj nieużywane kategorie i dodawaj podkategorie. Znaczenie kategorii głównych się nie zmienia.",
+    "intro": "Zmieniaj nazwy, ukrywaj kategorie, dodawaj podkategorie.",
     "error": "Nie udało się zapisać zmian. Spróbuj ponownie.",
     "rename": "Zmień nazwę",
     "name": "Nazwa kategorii",
@@ -363,7 +364,6 @@
     "addSub": "Dodaj podkategorię",
     "add": "Dodaj",
     "rules": "Twoje reguły",
-    "rulesIntro": "Powstają po „Zastosuj do wszystkich”. Usunięcie reguły przelicza kategorie jej transakcji.",
     "noRules": "Nie masz jeszcze reguł.",
     "deleteRule": "Usuń",
     "ruleDeleted": {
@@ -412,18 +412,14 @@
     },
     "spent": "Wydatki",
     "spentLink": "Wydatki: {{amount}}. Pokaż transakcje.",
-    "usual": "Zwykle {{usual}}: mediana {{months}} poprzednich miesięcy.",
-    "usualByDay": "Zwykle do tego dnia {{usual}} (według {{months}} poprzednich miesięcy). Szacunek na cały miesiąc: {{projected}}.",
-    "noBaseline": "Porównanie ze zwykłym miesiącem pojawi się, gdy historia obejmie 3 pełne miesiące.",
-    "partial": "Miesiąc w toku: dane do {{date}}.",
-    "income": "Wpływy w tym miesiącu: {{amount}}",
-    "historyTitle": "Ostatnie miesiące",
-    "historyUsual": "Linia: zwykły miesiąc ({{usual}}).",
+    "noBaseline": "Za krótka historia na porównanie.",
+    "historyTitle": "Miesiące",
+    "historyUsual": "zwykle {{usual}}",
     "historyBar": "{{month}}: {{amount}}",
     "historyBarPartial": "{{month}}: {{amount}} (niepełny)",
     "insightsTitle": "Co się wyróżnia",
-    "insightsNone": "Nic nietypowego w tym miesiącu: wydatki mieszczą się w zwykłych granicach.",
-    "insightsNoBaseline": "Wnioski pojawią się, gdy historia obejmie 3 pełne miesiące.",
+    "insightsNone": "Nic nietypowego w tym miesiącu.",
+    "insightsNoBaseline": "Wnioski pojawią się po 3 pełnych miesiącach.",
     "categoriesTitle": "Kategorie",
     "categoriesNone": "W tym miesiącu nie ma wydatków.",
     "unclassified": "Bez kategorii",
@@ -433,7 +429,7 @@
     "showTransactions": "Pokaż transakcje",
     "showSubscriptions": "Pokaż płatności cykliczne",
     "empty": {
-      "text": "Zaimportuj wyciąg z ING, a pokażemy tu podsumowanie miesiąca i to, co się w nim wyróżnia.",
+      "text": "Zaimportuj wyciąg z ING, żeby zobaczyć podsumowanie.",
       "action": "Importuj wyciąg"
     },
     "cadence": {
@@ -446,32 +442,32 @@
         "up": "Wyższe wydatki niż zwykle",
         "down": "Niższe wydatki niż zwykle",
         "evidence": {
-          "up": "{{amount}} wobec zwykłych {{usual}} (mediana {{months}} poprzednich miesięcy), o {{percent}} więcej.",
-          "down": "{{amount}} wobec zwykłych {{usual}} (mediana {{months}} poprzednich miesięcy), o {{percent}} mniej.",
-          "fromZero": "{{amount}}, a zwykle nic (mediana {{months}} poprzednich miesięcy)."
+          "up": "{{amount}}, zwykle {{usual}} (o {{percent}} więcej).",
+          "down": "{{amount}}, zwykle {{usual}} (o {{percent}} mniej).",
+          "fromZero": "{{amount}}, zwykle nic."
         },
         "lastYear": {
-          "up": "Więcej także niż w tym miesiącu przed rokiem ({{lastYear}}).",
-          "down": "Mniej także niż w tym miesiącu przed rokiem ({{lastYear}})."
+          "up": "Więcej niż przed rokiem ({{lastYear}}).",
+          "down": "Mniej niż przed rokiem ({{lastYear}})."
         }
       },
       "pace": {
         "overline": "Tempo wydatków",
         "up": "W tym tempie miesiąc wyjdzie drożej niż zwykle",
         "down": "W tym tempie miesiąc wyjdzie taniej niż zwykle",
-        "evidence": "Do tej pory {{soFar}}. Szacunek na cały miesiąc: {{amount}}, zwykle {{usual}} (mediana {{months}} poprzednich miesięcy)."
+        "evidence": "Do tej pory {{soFar}}. Prognoza {{amount}}, zwykle {{usual}}."
       },
       "largePayment": {
         "headline": "Duża płatność: {{merchant}}",
-        "evidence": "{{amount}}: najwięcej w tej kategorii od roku. Typowa płatność to {{usual}} (mediana)."
+        "evidence": "{{amount}}: najwięcej w tej kategorii od roku. Zwykle {{usual}}."
       },
       "frequentSmall": {
         "headline": "Częstsze drobne zakupy: {{merchant}}",
         "evidence": {
-          "one": "{{count}} płatność na {{amount}}; zwykle {{usualCount}} na {{usual}} (mediana {{months}} poprzednich miesięcy).",
-          "few": "{{count}} płatności na {{amount}}; zwykle {{usualCount}} na {{usual}} (mediana {{months}} poprzednich miesięcy).",
-          "many": "{{count}} płatności na {{amount}}; zwykle {{usualCount}} na {{usual}} (mediana {{months}} poprzednich miesięcy).",
-          "other": "{{count}} płatności na {{amount}}; zwykle {{usualCount}} na {{usual}} (mediana {{months}} poprzednich miesięcy)."
+          "one": "{{count}} płatność, razem {{amount}}; zwykle {{usualCount}}, razem {{usual}}.",
+          "few": "{{count}} płatności, razem {{amount}}; zwykle {{usualCount}}, razem {{usual}}.",
+          "many": "{{count}} płatności, razem {{amount}}; zwykle {{usualCount}}, razem {{usual}}.",
+          "other": "{{count}} płatności, razem {{amount}}; zwykle {{usualCount}}, razem {{usual}}."
         }
       },
       "newSubscription": {
@@ -493,17 +489,12 @@
           "many": "{{count}} transakcji czeka na kategorię",
           "other": "{{count}} transakcji czeka na kategorię"
         },
-        "evidence": "Razem {{amount}} w tym miesiącu. Bez kategorii nie trafiają do porównań.",
+        "evidence": "Razem {{amount}}.",
         "action": "Przypisz kategorie"
       }
     },
     "category": {
       "usualPeriod": "zwykle",
-      "spentLabel": "Wydatki: {{month}}",
-      "partialUsual": "Miesiąc w toku. Zwykle za cały miesiąc: {{usual}}.",
-      "noUsual": "Za krótka historia, żeby porównać ze zwykłym miesiącem.",
-      "trendTitle": "Ostatnie miesiące",
-      "trendPartial": "niepełny",
       "merchantsTitle": "Sklepy i odbiorcy",
       "merchantsNone": "W tym miesiącu nic w tej kategorii.",
       "payments": {
@@ -526,7 +517,6 @@
     },
     "subscriptions": {
       "title": "Płatności cykliczne",
-      "explanation": "Ten sam odbiorca, podobna kwota, regularnie co tydzień, co miesiąc lub co rok.",
       "monthly": "Miesięcznie",
       "yearly": "Rocznie",
       "perMonth": "{{amount}} miesięcznie",
@@ -538,6 +528,20 @@
       "inactive": "Nieaktywna",
       "empty": "Nie wykryto płatności cyklicznych.",
       "loadError": "Nie udało się wczytać płatności cyklicznych. Spróbuj ponownie."
+    },
+    "stats": {
+      "usual": "Zwykle",
+      "usualByDay": "Zwykle do tego dnia",
+      "usualMonth": "Zwykle za miesiąc",
+      "projected": "Prognoza",
+      "through": "Dane do",
+      "income": "Wpływy"
     }
+  },
+  "pwa": {
+    "offline": "Offline · ostatnio pobrane dane",
+    "updateReady": "Jest nowa wersja aplikacji.",
+    "reload": "Odśwież",
+    "refreshing": "Odświeżanie…"
   }
 }

@@ -1,19 +1,22 @@
-import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { map, Subject } from 'rxjs';
 import { CategoriesStore } from '../../core/categories/categories.store';
 import { DisplayDatePipe } from '../../shared/format/display-date.pipe';
-import { formatMoney, MoneyPipe } from '../../shared/format/money.pipe';
+import { MoneyPipe } from '../../shared/format/money.pipe';
 import { CategoryBreakdown, CategoryShare } from '../../shared/ui/category-breakdown';
 import { InsightCard } from '../../shared/ui/insight-card';
 import { MonthBar, MonthBars } from '../../shared/ui/month-bars';
+import { Swipe, SwipeDirection } from '../../shared/ui/swipe';
 import { InsightText } from './insight-text';
 import { InsightsApi } from './insights.api';
-import { UNCLASSIFIED } from './insights.models';
-import { loadOn } from './loaded';
-import { MonthSwitcher } from './month-switcher';
+import { Overview, UNCLASSIFIED } from './insights.models';
+import { isRefreshing, loadOn } from './loaded';
+import { monthBars } from './month-bars-data';
+import { MonthSwitcher, neighbour } from './month-switcher';
+import { TopBar } from '../../shared/ui/top-bar';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 /**
  * Przegląd: one headline for the month against the personal baseline, the recent months, three or
@@ -23,6 +26,8 @@ import { MonthSwitcher } from './month-switcher';
 @Component({
   selector: 'app-overview-page',
   imports: [
+    Skeleton,
+    TopBar,
     TranslocoDirective,
     RouterLink,
     MoneyPipe,
@@ -31,6 +36,7 @@ import { MonthSwitcher } from './month-switcher';
     InsightCard,
     MonthBars,
     MonthSwitcher,
+    Swipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './overview-page.html',
@@ -40,6 +46,7 @@ export class OverviewPage {
   private readonly api = inject(InsightsApi);
   private readonly transloco = inject(TranslocoService);
   private readonly locale = inject(LOCALE_ID);
+  private readonly router = inject(Router);
   protected readonly text = inject(InsightText);
   protected readonly categories = inject(CategoriesStore);
   protected readonly unclassified = UNCLASSIFIED;
@@ -53,6 +60,16 @@ export class OverviewPage {
   protected readonly overview = computed(() => {
     const state = this.state();
     return state.status === 'ready' ? state.data : null;
+  });
+  protected readonly refreshing = computed(() => isRefreshing(this.state()));
+  /** "Październik 2026" for the top bar once the header has scrolled away. */
+  protected readonly monthTitle = computed(() => {
+    const month = this.overview()?.month;
+    if (!month) {
+      return '';
+    }
+    const name = this.text.monthName(month);
+    return name.charAt(0).toLocaleUpperCase(this.locale) + name.slice(1);
   });
 
   /** The month's one headline: how it compares with the usual. */
@@ -92,21 +109,15 @@ export class OverviewPage {
     if (!o?.month) {
       return [];
     }
-    return o.history.map((m) => ({
-      label: formatDate(`${m.month}-01`, 'LLL', this.locale).replace('.', ''),
-      description: this.transloco.translate(
-        m.isComplete ? 'insights.historyBar' : 'insights.historyBarPartial',
-        {
-          month: this.text.monthName(m.month),
-          amount: formatMoney(m.spent, this.locale, o.currency),
-        },
-      ),
-      amount: m.spent,
-      selected: m.month === o.month,
-      partial: !m.isComplete,
+    return monthBars(o.history, {
+      selected: o.month,
+      currency: o.currency,
+      projected: o.usual?.byDay ? o.projected : null,
       link: '/overview',
-      queryParams: { month: m.month },
-    }));
+      locale: this.locale,
+      text: this.text,
+      transloco: this.transloco,
+    });
   });
 
   /** A usual month for the chart's line: only for a complete month (a partial one is compared by day). */
@@ -141,6 +152,20 @@ export class OverviewPage {
 
   constructor() {
     this.categories.load().catch(() => undefined);
+  }
+
+  /** A swipe on the header moves to the neighbouring month. */
+  protected swipe(direction: SwipeDirection, o: Overview): void {
+    const month = o.month
+      ? neighbour(o.month, direction, o.earliestMonth ?? o.month, o.latestMonth ?? o.month)
+      : null;
+    if (month) {
+      void this.router.navigate([], {
+        queryParams: { month },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 
   protected reload(): void {

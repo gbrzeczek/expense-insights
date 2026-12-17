@@ -1,11 +1,5 @@
 <section class="page" *transloco="let t">
-  <a
-    class="action back"
-    [routerLink]="back().link"
-    [queryParams]="{ month: result()?.filter?.month }"
-  >
-    {{ t(back().label) }}
-  </a>
+  <app-top-bar [title]="title()" [back]="back().link" [backLabel]="back().label" />
   <header class="header">
     @if (result(); as r) {
       @if (r.data.month) {
@@ -17,7 +11,7 @@
 
   @switch (state().status) {
     @case ('loading') {
-      <p class="support" role="status">{{ t('insights.loading') }}</p>
+      <app-skeleton [shapes]="['card', 'row', 'row', 'row', 'row']" />
     }
     @case ('error') {
       <p class="support" role="alert">{{ t('insights.transactions.loadError') }}</p>

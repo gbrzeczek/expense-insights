@@ -3,7 +3,10 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { InsightText } from './insight-text';
 
-/** Previous / next month links around the month's name; the month is the `month` query parameter. */
+/**
+ * Previous / next month links around the month's name; the month is the `month` query parameter.
+ * Moving between months replaces the history entry, so Back leaves the screen.
+ */
 @Component({
   selector: 'app-month-switcher',
   imports: [TranslocoDirective, RouterLink],
@@ -16,6 +19,7 @@ import { InsightText } from './insight-text';
           [routerLink]="[]"
           [queryParams]="{ month: p }"
           [queryParamsHandling]="'merge'"
+          [replaceUrl]="true"
           [attr.aria-label]="t('insights.switcher.previous')"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -32,6 +36,7 @@ import { InsightText } from './insight-text';
           [routerLink]="[]"
           [queryParams]="{ month: n }"
           [queryParamsHandling]="'merge'"
+          [replaceUrl]="true"
           [attr.aria-label]="t('insights.switcher.next')"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -99,6 +104,17 @@ export class MonthSwitcher {
     const month = shift(this.month(), 1);
     return month <= this.latest() ? month : null;
   });
+}
+
+/** The month before or after `month` within `[earliest, latest]`, or `null` at either end. */
+export function neighbour(
+  month: string,
+  direction: 'previous' | 'next',
+  earliest: string,
+  latest: string,
+): string | null {
+  const target = shift(month, direction === 'previous' ? -1 : 1);
+  return target < earliest || target > latest ? null : target;
 }
 
 /** `2026-10` ± months, as `yyyy-MM` (which sorts like the months it names). */

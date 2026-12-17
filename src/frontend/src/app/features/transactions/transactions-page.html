@@ -1,14 +1,13 @@
 <section class="page" *transloco="let t">
+  <app-top-bar [title]="t('nav.transactions')" />
   <header class="page__header">
     <h1 class="page-title">{{ t('nav.transactions') }}</h1>
     <nav class="shortcuts" [attr.aria-label]="t('transactions.shortcuts')">
       <a class="shortcut" routerLink="/transactions/review">
         <span class="shortcut__title">{{ t('review.title') }}</span>
-        <span class="support">{{ t('transactions.reviewHint') }}</span>
       </a>
       <a class="shortcut" routerLink="/transactions/merchants">
         <span class="shortcut__title">{{ t('merchants.title') }}</span>
-        <span class="support">{{ t('transactions.merchantsHint') }}</span>
       </a>
     </nav>
   </header>
@@ -22,6 +21,7 @@
         class="field__input"
         type="search"
         inputmode="search"
+        [attr.enterkeyhint]="'search'"
         autocomplete="off"
         [attr.placeholder]="t('transactions.searchPlaceholder')"
         (input)="search(searchBox.value)"
@@ -69,7 +69,9 @@
     </section>
   }
 
-  @if (loading()) {
+  @if (loading() && items().length === 0) {
+    <app-skeleton [shapes]="['short', 'row', 'row', 'row', 'short', 'row', 'row']" />
+  } @else if (loading()) {
     <p class="support" role="status">{{ t('transactions.loading') }}</p>
   } @else if (nextOffset() !== null) {
     <div #sentinel class="more">

@@ -8,6 +8,7 @@ import { Snackbar } from '../../shared/ui/snackbar';
 import { pluralCategory } from '../import/plural';
 import { RULES_URL, TransactionsApi } from '../transactions/transactions.api';
 import { Rule } from '../transactions/transactions.models';
+import { TopBar } from '../../shared/ui/top-bar';
 
 export const MAX_NAME_LENGTH = 60;
 
@@ -19,7 +20,7 @@ type Editing = { kind: 'rename'; id: string } | { kind: 'add'; parentId: string 
  */
 @Component({
   selector: 'app-categories-page',
-  imports: [TranslocoDirective, NgTemplateOutlet],
+  imports: [TopBar, TranslocoDirective, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './categories-page.html',
   styleUrl: './categories-page.scss',

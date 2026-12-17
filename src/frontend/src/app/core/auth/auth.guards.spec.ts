@@ -62,6 +62,17 @@ describe('auth guards', () => {
     expect(await navigate('/invitations', me())).toBe('/account');
   });
 
+  it('opens the login page instead of a blank screen when the server is unreachable', async () => {
+    const navigation = router.navigateByUrl('/import');
+    const request = await vi.waitFor(() => http.expectOne(ME_URL));
+    request.error(new ProgressEvent('error'), { status: 0 });
+    // The login page itself checks again, and lets the visitor in.
+    const again = await vi.waitFor(() => http.expectOne(ME_URL));
+    again.error(new ProgressEvent('error'), { status: 0 });
+    await navigation;
+    expect(router.url).toBe('/login?returnUrl=%2Fimport');
+  });
+
   it('opens invitations for the owner', async () => {
     expect(await navigate('/invitations', me({ role: 'owner' }))).toBe('/invitations');
   });

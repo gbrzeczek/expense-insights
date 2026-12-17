@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { clearOfflineCache } from '../pwa/offline-cache';
 import { LOGOUT_URL, Me, ME_URL } from './auth.models';
 
 /**
@@ -40,9 +41,10 @@ export class Session {
     return this.loading;
   }
 
-  /** Forgets the user locally, e.g. after a 401 from an expired session. */
+  /** Forgets the user locally, e.g. after a 401 from an expired session, and their cached data. */
   clear(): void {
     this.user.set(null);
+    void clearOfflineCache();
   }
 
   async logout(): Promise<void> {

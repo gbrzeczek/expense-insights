@@ -45,6 +45,21 @@ public sealed class InsightEndpointTests(PostgresFixture postgres) : Integration
     }
 
     [Fact]
+    public async Task History_EndsAtTheLatestMonth_WhicheverMonthIsSelected()
+    {
+        var client = await ImportedUserAsync();
+
+        var latest = await GetAsync(client, "/api/insights/overview");
+        var earlier = await GetAsync(client, "/api/insights/overview?month=2026-07");
+        static List<string?> Months(System.Text.Json.JsonElement o) =>
+            [.. o.GetProperty("history").EnumerateArray().Select(m => m.GetProperty("month").GetString())];
+
+        Assert.Equal("2026-07", earlier.GetProperty("month").GetString());
+        Assert.Equal(Months(latest), Months(earlier));
+        Assert.Equal("2026-10", Months(earlier)[^1]);
+    }
+
+    [Fact]
     public async Task EveryNumber_LeadsToTheTransactionsBehindIt()
     {
         var client = await ImportedUserAsync();
@@ -72,7 +87,8 @@ public sealed class InsightEndpointTests(PostgresFixture postgres) : Integration
         Assert.Equal(top.GetProperty("amount").GetDecimal(), merchant.GetProperty("total").GetDecimal());
         Assert.Equal(top.GetProperty("count").GetInt32(), merchant.GetProperty("items").GetArrayLength());
         Assert.Equal(categories.Single(c => c.GetProperty("categoryId").ValueKind == JsonValueKind.String && c.GetProperty("categoryId").GetGuid() == Groceries).GetProperty("amount").GetDecimal(), groceries.GetProperty("spent").GetDecimal());
-        Assert.Equal(5, groceries.GetProperty("trend").GetArrayLength()); // May–September
+        // May–October: the trend ends at the latest month, whichever month is selected.
+        Assert.Equal(6, groceries.GetProperty("trend").GetArrayLength());
     }
 
     [Fact]

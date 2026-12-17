@@ -39,7 +39,6 @@ export class InsightText {
       lastYear: money(insight.lastYear),
       yearly: money(insight.yearly),
       percent: this.percent(insight.change),
-      months: insight.months ?? 0,
       count: insight.count ?? 0,
       usualCount: insight.usualCount ?? 0,
       cadence: this.transloco.translate<string>(`insights.cadence.${insight.cadenceDays}`),

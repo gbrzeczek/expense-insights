@@ -19,6 +19,8 @@
   --color-on-accent: #fff9f0;
   --color-focus: #4d685c;
   --shadow-overlay: 0 8px 24px rgb(48 45 41 / 8%);
+  // Behind sheets; the status bar dims by the same amount (BottomSheet).
+  --color-scrim: rgb(30 27 23 / 40%);
 
   // Category colours. They carry no meaning beyond "different category".
   --chart-1: #657451; // olive
@@ -47,6 +49,7 @@
   --color-on-accent: #1e1b17;
   --color-focus: #9ec2b0;
   --shadow-overlay: 0 8px 24px rgb(0 0 0 / 35%);
+  --color-scrim: rgb(0 0 0 / 40%);
 
   --chart-1: #a9b88f;
   --chart-2: #d29a7c;
@@ -106,6 +109,8 @@
   --card-gap: var(--space-4);
   --touch-target: 44px;
   --nav-height: 64px;
+  // The top bar (shared/ui/top-bar.ts); sticky headers sit under it.
+  --topbar-height: 52px;
   --sidenav-width: 248px;
 
   // Shape

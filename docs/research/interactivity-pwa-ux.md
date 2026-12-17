@@ -1,7 +1,9 @@
 # Research: interactivity, PWA and UX
 
-**Status:** Research only (2026-12-17). Nothing here is implemented or decided. The proposals at the
-end are outlines for future plans in `docs/plans/`; none has been added there yet.
+**Status:** Research (2026-12-17). The top recommendations (A1, A2, B1–B4 in part, B5, C1–C5, C7,
+C8) and a further pass for a native feel are implemented in
+[plan 10](../plans/10-app-feel.md), with decisions D37–D39. The rest is still open; plans 11–13
+below are outlines only.
 
 **Scope.** (a) Make the app feel interactive, starting with the per-month chart the owner called out;
 (b) make it a home-screen app that holds up as a PWA; (c) general UI and UX. The owner's other app,

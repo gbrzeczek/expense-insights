@@ -58,7 +58,7 @@ describe('ReviewPage', () => {
     expect(text(el.querySelector('[aria-live]'))).toBe('1 z 2');
     expect(text(el.querySelector('.item__category'))).toBe('Spożywcze');
 
-    el.querySelector<HTMLButtonElement>('.item__confirm')!.click();
+    el.querySelector<HTMLButtonElement>('.actions__confirm')!.click();
     const put = http.expectOne({ method: 'PUT', url: `${TRANSACTIONS_URL}/a/category` });
     expect(put.request.body).toEqual({ categoryId: GROCERIES });
     put.flush({ transaction: item({ id: 'a', source: 'userCorrection' }), applyToAll: null });
@@ -69,9 +69,7 @@ describe('ReviewPage', () => {
     expect(text(el.querySelector('[aria-live]'))).toBe('2 z 2');
     expect(text(el.querySelector('.item h2'))).toBe('P.H.U. ANNA NOWAK');
     // A guess of the memory tier (plan 07) says which labelled merchant it resembles.
-    expect(text(el.querySelector('.item__guess .support'))).toBe(
-      'Podobne do: „anna nowak” (z kategorii, które już nadano).',
-    );
+    expect(text(el.querySelector('.item__guess .support'))).toBe('Podobne do „anna nowak”.');
   });
 
   it('picks another category, or skips, until everything is reviewed', async () => {
@@ -87,7 +85,7 @@ describe('ReviewPage', () => {
     TestBed.tick();
     http.expectOne(`${TRANSACTIONS_URL}/b`).flush(detail());
     await fixture.whenStable();
-    el.querySelector<HTMLButtonElement>('.item__skip')!.click();
+    el.querySelector<HTMLButtonElement>('.actions__skip')!.click();
     await fixture.whenStable();
 
     expect(text(el.querySelector('.done'))).toContain('Wszystko sprawdzone.');

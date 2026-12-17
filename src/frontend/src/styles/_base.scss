@@ -11,6 +11,27 @@ body {
   margin: 0;
 }
 
+// Feel like an app, not a page: no grey flash on tap, no long-press link previews or text
+// selection on controls, no double-tap zoom delay (pinch zoom stays), and no browser
+// pull-to-refresh or bounce at the top (the app has its own, core/layout/pull-to-refresh.ts).
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+}
+
+a,
+button,
+summary,
+label,
+[data-pressable] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-ink);
@@ -113,7 +134,8 @@ h3 {
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease);
+    border-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 
   &:hover {
     background: var(--color-accent-hover);
@@ -178,4 +200,85 @@ h3 {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+// Touch press feedback (core/layout/press.ts sets `data-pressed` after a short delay, never while
+// scrolling). A faint ink wash on rows and links; buttons darken like their hover state.
+[data-pressed]:not(.button) {
+  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+.button[data-pressed] {
+  background-color: var(--color-accent-hover);
+  transform: scale(0.98);
+}
+
+.button--secondary[data-pressed] {
+  background-color: var(--color-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button[data-pressed] {
+    transform: none;
+  }
+}
+
+// Screen changes (core/layout/view-transitions.ts): a short slide deeper (push) or back (pop), a
+// cross-fade between tabs. The navigation keeps still.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease);
+}
+
+:root[data-vt='push']::view-transition-old(root) {
+  animation-name: vt-fade-out, vt-to-left;
+}
+
+:root[data-vt='push']::view-transition-new(root) {
+  animation-name: vt-fade-in, vt-from-right;
+}
+
+:root[data-vt='pop']::view-transition-old(root) {
+  animation-name: vt-fade-out, vt-to-right;
+}
+
+:root[data-vt='pop']::view-transition-new(root) {
+  animation-name: vt-fade-in, vt-from-left;
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-from-right {
+  from {
+    transform: translateX(24px);
+  }
+}
+
+@keyframes vt-to-left {
+  to {
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes vt-from-left {
+  from {
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes vt-to-right {
+  to {
+    transform: translateX(24px);
+  }
 }

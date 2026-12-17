@@ -58,9 +58,14 @@ describe('OverviewPage', () => {
     const amount = el.querySelector<HTMLAnchorElement>('.lead__spent')!;
     expect(plain(text(amount))).toBe('4 383,80 zł');
     expect(amount.getAttribute('href')).toBe('/overview/transactions?month=2026-09');
-    expect(plain(text(el.querySelector('.lead__notes')))).toContain(
-      'Zwykle 4 771,20 zł: mediana 5 poprzednich miesięcy.',
+    // Numbers with short labels, not sentences about how they are computed.
+    const stats = Array.from(el.querySelectorAll('.stats__item'), (item) =>
+      Array.from(item.children, (c) => plain(text(c))),
     );
+    expect(stats).toEqual([
+      ['Zwykle', '4 771,20 zł'],
+      ['Wpływy', '9 998,25 zł'],
+    ]);
   });
 
   it('compares a month in progress up to the same day', async () => {
@@ -77,9 +82,13 @@ describe('OverviewPage', () => {
     expect(text(el.querySelector('h1'))).toBe(
       'Do 28 października wydatki są o 4% wyższe niż zwykle o tej porze miesiąca',
     );
-    expect(plain(text(el.querySelector('.lead__notes')))).toContain(
-      'Szacunek na cały miesiąc: 5 269,97 zł.',
+    const stats = Array.from(el.querySelectorAll('.stats__item'), (item) =>
+      Array.from(item.children, (c) => plain(text(c))),
     );
+    expect(stats.slice(0, 2)).toEqual([
+      ['Zwykle do tego dnia', '4 788,06 zł'],
+      ['Prognoza', '5 269,97 zł'],
+    ]);
   });
 
   it('shows the ranked insight cards, each leading to its numbers', async () => {
@@ -104,20 +113,16 @@ describe('OverviewPage', () => {
   it('says so when nothing stands out', async () => {
     const { el } = await render(overview());
 
-    expect(text(el.querySelector('#insights-title + p'))).toBe(
-      'Nic nietypowego w tym miesiącu: wydatki mieszczą się w zwykłych granicach.',
-    );
+    expect(text(el.querySelector('#insights-title + p'))).toBe('Nic nietypowego w tym miesiącu.');
   });
 
   it('explains that comparisons need three months of history', async () => {
     const { el } = await render(overview({ usual: null, history: [] }));
 
     expect(text(el.querySelector('h1'))).toBe('Wydatki we wrześniu');
-    expect(text(el.querySelector('.lead__notes'))).toContain(
-      'gdy historia obejmie 3 pełne miesiące',
-    );
+    expect(text(el.querySelector('.lead > p.support'))).toBe('Za krótka historia na porównanie.');
     expect(text(el.querySelector('#insights-title + p'))).toBe(
-      'Wnioski pojawią się, gdy historia obejmie 3 pełne miesiące.',
+      'Wnioski pojawią się po 3 pełnych miesiącach.',
     );
   });
 

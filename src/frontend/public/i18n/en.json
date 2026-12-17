@@ -2,13 +2,18 @@
   "app": {
     "name": "Expenses"
   },
+  "common": {
+    "reloadFailed": "Couldn't refresh the data.",
+    "loading": "Loading…"
+  },
   "nav": {
     "label": "Main navigation",
     "overview": "Overview",
     "transactions": "Transactions",
     "categories": "Categories",
     "import": "Import",
-    "account": "Account"
+    "account": "Account",
+    "backTo": "Back to {{to}}"
   },
   "summary": {
     "change": {
@@ -63,10 +68,10 @@
     }
   },
   "import": {
-    "intro": "Upload a CSV transaction history exported from Moje ING. Overlapping periods are fine: the same transactions are never added twice.",
+    "intro": "CSV export from Moje ING. The same transactions are never added twice.",
     "pick": "Choose a CSV file",
     "pickAnother": "Choose another file",
-    "hint": "An ING Bank Śląski export, up to 5 MB.",
+    "hint": "ING CSV, up to 5 MB.",
     "uploading": "Uploading {{name}}",
     "processing": "Processing {{name}}…",
     "progressLabel": "Upload progress",
@@ -86,7 +91,6 @@
         "other": "{{count}} duplicates"
       },
       "alreadyImported": "This file was already imported on {{date}}.",
-      "alreadyImportedHint": "Nothing was changed.",
       "period": "period {{from}}–{{to}}",
       "expired": {
         "one": "{{count}} card hold was missing from the newer statement and is marked as expired.",
@@ -106,6 +110,9 @@
       "errors": {
         "one": "Error in {{count}} row",
         "other": "Errors in {{count}} rows"
+      },
+      "all": {
+        "passed": "Totals and balances match the statement."
       }
     },
     "warnings": {
@@ -189,7 +196,7 @@
   "invitations": {
     "title": "Invitations",
     "back": "Account",
-    "intro": "Only invited people can sign in. Enter the Google account address of the person you want to invite.",
+    "intro": "The Google account address of the person to invite.",
     "email": "Email address",
     "placeholder": "e.g. anna@gmail.com",
     "submit": "Invite",
@@ -252,18 +259,14 @@
     },
     "spent": "Spending",
     "spentLink": "Spending: {{amount}}. Show transactions.",
-    "usual": "Usually {{usual}}: the median of the previous {{months}} months.",
-    "usualByDay": "Usually {{usual}} by this day (from the previous {{months}} months). Estimate for the whole month: {{projected}}.",
-    "noBaseline": "The comparison with a usual month appears once the history covers 3 full months.",
-    "partial": "Month in progress: data up to {{date}}.",
-    "income": "Money in this month: {{amount}}",
-    "historyTitle": "Recent months",
-    "historyUsual": "Line: a usual month ({{usual}}).",
+    "noBaseline": "Not enough history to compare.",
+    "historyTitle": "Months",
+    "historyUsual": "usual {{usual}}",
     "historyBar": "{{month}}: {{amount}}",
     "historyBarPartial": "{{month}}: {{amount}} (incomplete)",
     "insightsTitle": "What stands out",
-    "insightsNone": "Nothing unusual this month: spending is within its usual range.",
-    "insightsNoBaseline": "Insights appear once the history covers 3 full months.",
+    "insightsNone": "Nothing unusual this month.",
+    "insightsNoBaseline": "Insights appear after 3 full months.",
     "categoriesTitle": "Categories",
     "categoriesNone": "No spending this month.",
     "unclassified": "No category",
@@ -286,30 +289,30 @@
         "up": "Higher spending than usual",
         "down": "Lower spending than usual",
         "evidence": {
-          "up": "{{amount}} against the usual {{usual}} (median of the previous {{months}} months), {{percent}} more.",
-          "down": "{{amount}} against the usual {{usual}} (median of the previous {{months}} months), {{percent}} less.",
-          "fromZero": "{{amount}}, usually nothing (median of the previous {{months}} months)."
+          "up": "{{amount}}, usually {{usual}} ({{percent}} more).",
+          "down": "{{amount}}, usually {{usual}} ({{percent}} less).",
+          "fromZero": "{{amount}}, usually nothing."
         },
         "lastYear": {
-          "up": "Also more than in this month a year ago ({{lastYear}}).",
-          "down": "Also less than in this month a year ago ({{lastYear}})."
+          "up": "More than a year ago ({{lastYear}}).",
+          "down": "Less than a year ago ({{lastYear}})."
         }
       },
       "pace": {
         "overline": "Spending pace",
         "up": "At this pace the month will cost more than usual",
         "down": "At this pace the month will cost less than usual",
-        "evidence": "So far {{soFar}}. Estimate for the whole month: {{amount}}, usually {{usual}} (median of the previous {{months}} months)."
+        "evidence": "So far {{soFar}}. Projected {{amount}}, usually {{usual}}."
       },
       "largePayment": {
         "headline": "Large payment: {{merchant}}",
-        "evidence": "{{amount}}: the most in this category in a year. A typical payment is {{usual}} (median)."
+        "evidence": "{{amount}}: the most in this category in a year. Usually {{usual}}."
       },
       "frequentSmall": {
         "headline": "More small purchases: {{merchant}}",
         "evidence": {
-          "one": "{{count}} payment for {{amount}}; usually {{usualCount}} for {{usual}} (median of the previous {{months}} months).",
-          "other": "{{count}} payments for {{amount}}; usually {{usualCount}} for {{usual}} (median of the previous {{months}} months)."
+          "one": "{{count}} payment, {{amount}} in total; usually {{usualCount}}, {{usual}}.",
+          "other": "{{count}} payments, {{amount}} in total; usually {{usualCount}}, {{usual}}."
         }
       },
       "newSubscription": {
@@ -329,17 +332,12 @@
           "one": "{{count}} transaction needs a category",
           "other": "{{count}} transactions need a category"
         },
-        "evidence": "{{amount}} in total this month. Without a category they are left out of comparisons.",
+        "evidence": "{{amount}} in total.",
         "action": "Assign categories"
       }
     },
     "category": {
       "usualPeriod": "usual",
-      "spentLabel": "Spending: {{month}}",
-      "partialUsual": "Month in progress. A usual whole month: {{usual}}.",
-      "noUsual": "The history is too short to compare with a usual month.",
-      "trendTitle": "Recent months",
-      "trendPartial": "incomplete",
       "merchantsTitle": "Shops and payees",
       "merchantsNone": "Nothing in this category this month.",
       "payments": {
@@ -360,7 +358,6 @@
     },
     "subscriptions": {
       "title": "Recurring payments",
-      "explanation": "Same payee, a similar amount, regularly every week, month or year.",
       "monthly": "Monthly",
       "yearly": "Yearly",
       "perMonth": "{{amount}} a month",
@@ -372,6 +369,23 @@
       "inactive": "Inactive",
       "empty": "No recurring payments found.",
       "loadError": "Couldn't load the recurring payments. Try again."
+    },
+    "stats": {
+      "usual": "Usually",
+      "usualByDay": "Usually by this day",
+      "usualMonth": "Usual month",
+      "projected": "Projected",
+      "through": "Data through",
+      "income": "Income"
     }
+  },
+  "pwa": {
+    "offline": "Offline · last downloaded data",
+    "updateReady": "A new version is ready.",
+    "reload": "Reload",
+    "refreshing": "Refreshing…"
+  },
+  "review": {
+    "progressLabel": "Review progress"
   }
 }

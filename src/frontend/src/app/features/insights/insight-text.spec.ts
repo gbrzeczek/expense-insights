@@ -40,8 +40,7 @@ describe('InsightText', () => {
     expect(view.overline).toBe('Restauracje i jedzenie na wynos');
     expect(view.headline).toBe('Wyższe wydatki niż zwykle');
     expect(plain(view.evidence)).toBe(
-      '900,00 zł wobec zwykłych 400,00 zł (mediana 6 poprzednich miesięcy), o 125% więcej. ' +
-        'Więcej także niż w tym miesiącu przed rokiem (420,00 zł).',
+      '900,00 zł, zwykle 400,00 zł (o 125% więcej). Więcej niż przed rokiem (420,00 zł).',
     );
     expect(view.link).toBe('/overview/transactions');
     expect(view.queryParams).toEqual({ month: '2026-10', category: RESTAURANTS });
@@ -54,7 +53,7 @@ describe('InsightText', () => {
       'PLN',
     );
 
-    expect(plain(view.evidence)).toBe('412,71 zł, a zwykle nic (mediana 3 poprzednich miesięcy).');
+    expect(plain(view.evidence)).toBe('412,71 zł, zwykle nic.');
   });
 
   it('uses the Polish plural forms for the uncategorized reminder', () => {
@@ -106,7 +105,7 @@ describe('InsightText', () => {
     );
 
     expect(view.headline).toBe('W tym tempie miesiąc wyjdzie drożej niż zwykle');
-    expect(plain(view.evidence)).toContain('Szacunek na cały miesiąc: 6 200,00 zł');
+    expect(plain(view.evidence)).toContain('Prognoza 6 200,00 zł');
   });
 
   it('names months in the locative case', () => {

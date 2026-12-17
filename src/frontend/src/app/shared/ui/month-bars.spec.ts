@@ -40,4 +40,30 @@ describe('MonthBars', () => {
     expect(columns[0].getAttribute('href')).toBe('/overview?month=2026-08');
     expect(columns[1].getAttribute('aria-current')).toBe('date');
   });
+
+  it('outlines the projection of a month in progress above what is spent so far', async () => {
+    TestBed.configureTestingModule({
+      imports: [MonthBars],
+      providers: [provideLocale(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(MonthBars);
+    fixture.componentRef.setInput('bars', [
+      { label: 'wrz', description: 'wrzesień', amount: 4000 },
+      {
+        label: 'paź',
+        description: 'październik',
+        amount: 2000,
+        projected: 5000,
+        partial: true,
+        selected: true,
+      },
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const projections = el.querySelectorAll<HTMLElement>('.bars__projection');
+    expect(projections).toHaveLength(1);
+    expect(projections[0].style.height).toBe('100%');
+    expect(el.querySelectorAll<HTMLElement>('.bars__bar')[1].style.height).toBe('40%');
+  });
 });

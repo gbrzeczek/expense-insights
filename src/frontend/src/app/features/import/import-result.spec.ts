@@ -30,11 +30,17 @@ describe('ImportResult', () => {
     expect(text(few.querySelector('.result__headline'))).toContain('pominięto 2 duplikaty.');
   });
 
-  it('states the checks in words', async () => {
-    const el = await render(batch({ balanceCheck: 'failed' }));
+  it('lists only the checks that failed', async () => {
+    const el = await render(batch({ totalsCheck: 'passed', balanceCheck: 'failed' }));
     expect(Array.from(el.querySelectorAll('.result__check'), text)).toEqual([
-      'Liczba i suma transakcji zgadzają się z podsumowaniem wyciągu.',
       'Salda po niektórych transakcjach się nie zgadzają.',
+    ]);
+  });
+
+  it('sums up passed checks in one line', async () => {
+    const el = await render(batch({ totalsCheck: 'passed', balanceCheck: 'notAvailable' }));
+    expect(Array.from(el.querySelectorAll('.result__check'), text)).toEqual([
+      'Sumy i salda zgadzają się z wyciągiem.',
     ]);
   });
 

@@ -1,13 +1,16 @@
 <section class="page" *transloco="let t">
-  <a class="action back" routerLink="/overview">{{ t('insights.category.back') }}</a>
+  <app-top-bar
+    [title]="t('insights.subscriptions.title')"
+    [back]="'/overview'"
+    [backLabel]="t('nav.overview')"
+  />
   <header class="header">
     <h1 class="page-title">{{ t('insights.subscriptions.title') }}</h1>
-    <p class="support">{{ t('insights.subscriptions.explanation') }}</p>
   </header>
 
   @switch (state().status) {
     @case ('loading') {
-      <p class="support" role="status">{{ t('insights.loading') }}</p>
+      <app-skeleton [shapes]="['card', 'row', 'row', 'row', 'row']" />
     }
     @case ('error') {
       <p class="support" role="alert">{{ t('insights.subscriptions.loadError') }}</p>

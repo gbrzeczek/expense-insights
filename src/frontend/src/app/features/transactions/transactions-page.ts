@@ -12,21 +12,32 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { CategoriesStore } from '../../core/categories/categories.store';
+import { Connectivity } from '../../core/pwa/connectivity';
 import { DisplayDatePipe } from '../../shared/format/display-date.pipe';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { TransactionRow } from '../../shared/ui/transaction-row';
 import { CorrectionFeedback } from './correction-feedback';
 import { TransactionSheet } from './transaction-sheet';
 import { TransactionsApi } from './transactions.api';
 import { CorrectionResponse, TransactionFilter, TransactionItem } from './transactions.models';
+import { TopBar } from '../../shared/ui/top-bar';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 
 /** All transactions, newest first, grouped by day; tap one to correct its category. */
 @Component({
   selector: 'app-transactions-page',
-  imports: [TranslocoDirective, RouterLink, DisplayDatePipe, TransactionRow, TransactionSheet],
+  imports: [
+    Skeleton,
+    TopBar,
+    TranslocoDirective,
+    RouterLink,
+    DisplayDatePipe,
+    TransactionRow,
+    TransactionSheet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transactions-page.html',
   styleUrl: './transactions-page.scss',
@@ -36,6 +47,7 @@ export class TransactionsPage {
   private readonly feedback = inject(CorrectionFeedback);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly connectivity = inject(Connectivity);
   protected readonly categories = inject(CategoriesStore);
 
   protected readonly filters: readonly TransactionFilter[] = ['all', 'unclassified', 'review'];
@@ -93,7 +105,13 @@ export class TransactionsPage {
     });
     this.destroyRef.onDestroy(() => observer?.disconnect());
 
+    // Pull to refresh, coming back online or to the app: the list starts over.
+    const refresh = this.connectivity.refresh$.subscribe(() =>
+      this.load(this.filter(), this.query(), 0),
+    );
+
     this.destroyRef.onDestroy(() => {
+      refresh.unsubscribe();
       this.request?.unsubscribe();
       clearTimeout(this.searchTimer);
     });
@@ -132,16 +150,20 @@ export class TransactionsPage {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.failed.set(false);
-    this.request = this.api.list({ filter, q, offset }).subscribe({
-      next: (page) => {
-        this.items.update((all) => (offset === 0 ? page.items : [...all, ...page.items]));
-        this.nextOffset.set(page.nextOffset);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.failed.set(true);
-      },
-    });
+    this.connectivity.pending.update((n) => n + 1);
+    this.request = this.api
+      .list({ filter, q, offset })
+      .pipe(finalize(() => this.connectivity.pending.update((n) => Math.max(0, n - 1))))
+      .subscribe({
+        next: (page) => {
+          this.items.update((all) => (offset === 0 ? page.items : [...all, ...page.items]));
+          this.nextOffset.set(page.nextOffset);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.failed.set(true);
+        },
+      });
   }
 }

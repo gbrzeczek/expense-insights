@@ -1,10 +1,5 @@
 @use 'insights';
 
-.lead {
-  display: grid;
-  gap: var(--space-4);
-}
-
 // The screen's one headline: the editorial serif, at page-heading size so it fits a phone.
 .lead__headline {
   font-family: var(--font-editorial);
@@ -33,13 +28,28 @@
   text-underline-offset: 6px;
 }
 
-.lead__notes {
-  display: grid;
-  gap: var(--space-1);
-}
-
 .empty {
   display: grid;
   justify-items: start;
   gap: var(--space-4);
+}
+
+// The whole insight card is the link to its numbers, as a native card is one tap target; the
+// visible link stays as the label.
+app-insight-card {
+  position: relative;
+  display: block;
+  border-radius: var(--radius-card);
+  transition: filter var(--duration-fast) var(--ease);
+
+  &:has(a[data-pressed]) {
+    filter: brightness(0.97);
+  }
+}
+
+.action--stretched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
 }

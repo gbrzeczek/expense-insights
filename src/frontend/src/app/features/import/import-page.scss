@@ -1,6 +1,7 @@
 .page {
   display: grid;
-  gap: var(--card-gap);
+  --page-gap: var(--card-gap);
+  gap: var(--page-gap);
   max-width: 720px;
 }
 

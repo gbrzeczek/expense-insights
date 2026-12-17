@@ -50,7 +50,7 @@ test('imports a statement on a phone-sized screen', async ({ page }) => {
 
   const result = page.locator('app-import-result');
   await expect(result).toContainText('Dodano 42, zaktualizowano 3, pominięto 120 duplikatów.');
-  await expect(result).toContainText('Liczba i suma transakcji zgadzają się');
+  await expect(result).toContainText('Sumy i salda zgadzają się z wyciągiem.');
 
   const errors = result.getByText('Błędy w 2 wierszach');
   await expect(page.getByText('Wiersz 22: nieprawidłowa kwota „-2,0x”.')).toBeHidden();

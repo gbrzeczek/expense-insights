@@ -17,6 +17,7 @@ import { Snackbar } from '../../shared/ui/snackbar';
 import { pluralCategory } from '../import/plural';
 import { TransactionsApi } from './transactions.api';
 import { MerchantGroup, MerchantReview } from './transactions.models';
+import { TopBar } from '../../shared/ui/top-bar';
 
 /** Global ids of the categories offered first when a group has no guess. */
 const SPENDING_DEFAULTS = [
@@ -36,7 +37,7 @@ const INCOME_DEFAULTS = [
  */
 @Component({
   selector: 'app-merchants-page',
-  imports: [TranslocoDirective, RouterLink, CategoryPicker, MoneyPipe],
+  imports: [TopBar, TranslocoDirective, RouterLink, CategoryPicker, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './merchants-page.html',
   styleUrl: './merchants-page.scss',

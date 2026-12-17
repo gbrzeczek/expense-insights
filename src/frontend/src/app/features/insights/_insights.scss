@@ -2,7 +2,8 @@
 
 .page {
   display: grid;
-  gap: var(--section-gap);
+  --page-gap: var(--section-gap);
+  gap: var(--page-gap);
   max-width: 720px;
 }
 
@@ -72,4 +73,51 @@ a.list__row {
   font-weight: var(--weight-medium);
   text-align: right;
   white-space: nowrap;
+}
+
+// The month header: switcher, headline and the numbers under it.
+.lead {
+  display: grid;
+  gap: var(--space-4);
+}
+
+// Label/value pairs instead of sentences: "Zwykle 5 020,80 zł · Prognoza 5 355,68 zł".
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+
+  dd {
+    margin: 0;
+    font-weight: var(--weight-medium);
+  }
+}
+
+.stats__item {
+  display: grid;
+  gap: var(--space-1);
+}
+
+// While the next month loads, what is on screen stays and fades a little (only if it takes a
+// moment, so quick loads don't flicker).
+.refreshable {
+  transition: opacity var(--duration-base) var(--ease);
+}
+
+.page--refreshing .refreshable {
+  opacity: 0.55;
+  transition-delay: 150ms;
+}
+
+// The chart's key for the dashed line.
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legend__line {
+  width: 20px;
+  border-top: 1px dashed var(--color-ink-muted);
 }

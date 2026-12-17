@@ -304,6 +304,22 @@ All dark text pairs are ≥ 4.5:1 (ink-subtle 4.8) and chart hues ≥ 6:1 on the
 
 ### Additions to the spec
 
+- **Show numbers, not methodology.** Screens use short label/value pairs ("Zwykle 5 020,80 zł",
+  "Prognoza 5 355,68 zł") instead of sentences; how a number is computed (medians, months of
+  history, checks that passed) stays out of the UI. A sentence is for something the user must act
+  on or would otherwise misread.
+- **Native interaction layer** (plan 10): `shared/ui/top-bar.ts` (back chevron with the parent's
+  name, compact title and hairline once scrolled), `shared/ui/bottom-sheet.ts` (drag to close,
+  Back/Esc, scrim `--color-scrim`, status bar dimmed with it), `shared/ui/skeleton.ts` for first
+  loads, `core/layout/pull-to-refresh.ts`, `core/layout/swipe-back.ts` (installed iOS only),
+  `core/layout/press.ts` (`[data-pressed]`, never `:active`), haptic ticks in `shared/platform.ts`.
+- **Motion:** sheets 320 ms in / 220 ms out on `cubic-bezier(0.32, 0.72, 0, 1)`; screen changes
+  `--duration-base` slides of 24 px (push/pop) or a fade between tabs; bar heights and the usual
+  line animate on `--duration-base`. All of it is off or a plain fade under reduced motion.
+- **Touch:** no tap highlight, link callouts or text selection on controls; `touch-action:
+  manipulation` (no double-tap zoom delay, pinch zoom stays); `overscroll-behavior-y: none` (the
+  app has its own pull to refresh). Sticky headers sit under `--topbar-height`.
+
 - `--color-accent-text` and `--color-on-accent` tokens (see audit).
 - Insight cards have a 3 px olive left rule as their only accent; the headline uses the editorial
   serif at page-heading size.

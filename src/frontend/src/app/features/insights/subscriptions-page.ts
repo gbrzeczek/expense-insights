@@ -6,11 +6,13 @@ import { DisplayDatePipe } from '../../shared/format/display-date.pipe';
 import { MoneyPipe } from '../../shared/format/money.pipe';
 import { InsightsApi } from './insights.api';
 import { loadOn } from './loaded';
+import { TopBar } from '../../shared/ui/top-bar';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 /** Subskrypcje: detected recurring payments, what they cost a month and a year, and what changed. */
 @Component({
   selector: 'app-subscriptions-page',
-  imports: [TranslocoDirective, RouterLink, MoneyPipe, DisplayDatePipe],
+  imports: [Skeleton, TopBar, TranslocoDirective, RouterLink, MoneyPipe, DisplayDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './subscriptions-page.html',
   styleUrl: './subscriptions-page.scss',

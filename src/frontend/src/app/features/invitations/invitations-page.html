@@ -1,11 +1,10 @@
 <section class="page" *transloco="let t">
+  <app-top-bar
+    [title]="t('invitations.title')"
+    [back]="'/account'"
+    [backLabel]="t('nav.account')"
+  />
   <header class="page__header">
-    <a class="back" routerLink="/account">
-      <svg class="back__icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M15.4 7.4 10.8 12l4.6 4.6L14 18l-6-6 6-6z" />
-      </svg>
-      {{ t('invitations.back') }}
-    </a>
     <h1 class="page-title">{{ t('invitations.title') }}</h1>
     <p class="support">{{ t('invitations.intro') }}</p>
   </header>

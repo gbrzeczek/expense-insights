@@ -18,6 +18,8 @@ import { CategoryPicker } from '../../shared/ui/category-picker';
 import { CorrectionFeedback } from './correction-feedback';
 import { TransactionsApi } from './transactions.api';
 import { TransactionDetail, TransactionItem } from './transactions.models';
+import { TopBar } from '../../shared/ui/top-bar';
+import { haptic } from '../../shared/platform';
 
 export const REVIEW_BATCH = 200;
 
@@ -27,7 +29,7 @@ export const REVIEW_BATCH = 200;
  */
 @Component({
   selector: 'app-review-page',
-  imports: [TranslocoDirective, RouterLink, CategoryPicker, DisplayDatePipe, MoneyPipe],
+  imports: [TopBar, TranslocoDirective, RouterLink, CategoryPicker, DisplayDatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './review-page.html',
   styleUrl: './review-page.scss',
@@ -87,6 +89,7 @@ export class ReviewPage {
   }
 
   protected confirm(): void {
+    haptic.tick();
     const item = this.current();
     if (item?.categoryId) {
       this.pick(item.categoryId);

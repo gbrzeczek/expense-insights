@@ -1,12 +1,19 @@
-<section class="page" *transloco="let t">
-  <a class="action back" routerLink="/overview" [queryParams]="{ month: detail()?.month }">
-    {{ t('insights.category.back') }}
-  </a>
+<section
+  class="page"
+  [class.page--refreshing]="refreshing()"
+  [attr.aria-busy]="refreshing()"
+  *transloco="let t"
+>
+  <app-top-bar
+    [title]="name()"
+    [back]="'/overview' + (detail()?.month ? '?month=' + detail()?.month : '')"
+    [backLabel]="t('nav.overview')"
+  />
   <h1 class="page-title">{{ name() }}</h1>
 
   @switch (state().status) {
     @case ('loading') {
-      <p class="support" role="status">{{ t('insights.loading') }}</p>
+      <app-skeleton [shapes]="['line', 'card', 'card', 'row', 'row']" />
     }
     @case ('error') {
       <p class="support" role="alert">{{ t('insights.category.loadError') }}</p>
@@ -24,43 +31,44 @@
         <p class="support">{{ t('insights.empty.text') }}</p>
       </div>
     } @else {
-      <app-month-switcher
-        [month]="d.month"
-        [earliest]="d.earliestMonth ?? d.month"
-        [latest]="d.latestMonth ?? d.month"
-      />
-
-      <div class="section">
+      <div class="lead" (appSwipe)="swipe($event, d)">
+        <app-month-switcher
+          [month]="d.month"
+          [earliest]="d.earliestMonth ?? d.month"
+          [latest]="d.latestMonth ?? d.month"
+        />
         <a
-          class="summary-link"
+          class="summary-link refreshable"
+          data-pressable
           routerLink="/overview/transactions"
           [queryParams]="{ month: d.month, category: d.categoryId }"
         >
           <app-summary-card
-            [label]="t('insights.category.spentLabel', { month: text.monthName(d.month) })"
+            [label]="t('insights.spent')"
             [amount]="d.spent"
             [currency]="d.currency"
             [previousAmount]="d.isPartial ? null : d.usual"
             [previousLabel]="t('insights.category.usualPeriod')"
           />
         </a>
-        @if (d.usual === null) {
-          <p class="support">{{ t('insights.category.noUsual') }}</p>
-        } @else if (d.isPartial) {
-          <p class="support">
-            {{ t('insights.category.partialUsual', { usual: (d.usual | money: d.currency) }) }}
-          </p>
+        @if (d.isPartial && d.usual !== null) {
+          <dl class="stats refreshable">
+            <div class="stats__item">
+              <dt class="overline">{{ t('insights.stats.usualMonth') }}</dt>
+              <dd class="numeric">{{ d.usual | money: d.currency }}</dd>
+            </div>
+          </dl>
         }
       </div>
 
       @if (bars().length > 1) {
-        <section class="card section" [attr.aria-label]="t('insights.category.trendTitle')">
-          <h2 class="overline">{{ t('insights.category.trendTitle') }}</h2>
+        <section class="card section" [attr.aria-label]="t('insights.historyTitle')">
+          <h2 class="overline">{{ t('insights.historyTitle') }}</h2>
           <app-month-bars [bars]="bars()" [usual]="d.isPartial ? null : d.usual" />
         </section>
       }
 
-      <section class="section" [attr.aria-labelledby]="'merchants-title'">
+      <section class="section refreshable" [attr.aria-labelledby]="'merchants-title'">
         <h2 id="merchants-title" class="section-title">
           {{ t('insights.category.merchantsTitle') }}
         </h2>
@@ -70,6 +78,7 @@
               <li>
                 <a
                   class="list__row"
+                  data-pressable
                   routerLink="/overview/transactions"
                   [queryParams]="{
                     month: d.month,

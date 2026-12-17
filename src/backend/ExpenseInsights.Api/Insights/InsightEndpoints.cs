@@ -13,11 +13,11 @@ namespace ExpenseInsights.Api.Insights;
 /// </summary>
 internal static class InsightEndpoints
 {
-    /// <summary>Months in the overview's bar chart, the selected one included.</summary>
-    public const int HistoryMonths = 6;
-
-    /// <summary>Months in a category's trend.</summary>
-    public const int TrendMonths = 12;
+    /// <summary>
+    /// Months in the overview's bar chart and a category's trend: the latest ones, whichever month is
+    /// selected, so the chart stays still while the user moves between months.
+    /// </summary>
+    public const int HistoryMonths = 24;
 
     public const int TopMerchants = 10;
 
@@ -82,7 +82,7 @@ internal static class InsightEndpoints
             history.Income(selected),
             comparison,
             pace?.Projected,
-            MonthTotals(spending, selected, HistoryMonths),
+            MonthTotals(spending, HistoryMonths),
             categories,
             InsightEngine.Default.Evaluate(context),
             [.. upcoming.Select(r => SubscriptionResponse.From(r, history))]));
@@ -125,7 +125,7 @@ internal static class InsightEndpoints
             !history.IsComplete(selected),
             history.Spent(selected, id),
             UsualFor(history, selected, id),
-            MonthTotals(spending, selected, TrendMonths, id),
+            MonthTotals(spending, HistoryMonths, id),
             merchants));
     }
 
@@ -233,9 +233,10 @@ internal static class InsightEndpoints
         InsightStatistics.Baseline([.. history.BaselineMonths(month).Select(m => history.Spent(m, categoryId))])?.Median;
 
     /// <summary>Spending (all, or one category) for the months up to the selected one, oldest first, from the first imported.</summary>
-    private static List<MonthTotal> MonthTotals(UserSpending spending, Month month, int count, Guid? categoryId = null) =>
+    /// <summary>The latest <paramref name="count"/> months of the imported history, oldest first.</summary>
+    private static List<MonthTotal> MonthTotals(UserSpending spending, int count, Guid? categoryId = null) =>
         [.. Enumerable.Range(0, count)
-            .Select(back => month.Plus(-back))
+            .Select(back => spending.History.LastMonth.Plus(-back))
             .Where(m => m >= spending.EarliestMonth)
             .Reverse()
             .Select(m => new MonthTotal(
@@ -257,7 +258,7 @@ internal static class InsightEndpoints
 /// <para><c>Through</c>: The last day the month's numbers cover.</para>
 /// <para><c>Usual</c>: The comparison for the headline; <c>null</c> without 3 months of history.</para>
 /// <para><c>Projected</c>: For a month in progress: the whole month at the usual pace.</para>
-/// <para><c>History</c>: Spending in the last <see cref="InsightEndpoints.HistoryMonths"/> months, oldest first.</para>
+/// <para><c>History</c>: Spending in the latest <see cref="InsightEndpoints.HistoryMonths"/> imported months (not relative to the selected month), oldest first.</para>
 /// <para><c>Categories</c>: Spending by top-level category, largest first; a <c>null</c> id is unclassified.</para>
 /// <para><c>Insights</c>: Ranked: up to three, then the uncategorized reminder.</para>
 /// <para><c>Upcoming</c>: Recurring payments due in the next month (latest month only).</para>
@@ -304,7 +305,7 @@ internal sealed record CategoryTotal(Guid? CategoryId, decimal Amount, decimal? 
 internal sealed record MerchantTotal(string MerchantKey, string Merchant, decimal Amount, int Count);
 
 /// <remarks>
-/// <para><c>Trend</c>: The last <see cref="InsightEndpoints.TrendMonths"/> months, oldest first.</para>
+/// <para><c>Trend</c>: The latest <see cref="InsightEndpoints.HistoryMonths"/> imported months, oldest first.</para>
 /// <para><c>Merchants</c>: This month's largest, at most <see cref="InsightEndpoints.TopMerchants"/>.</para>
 /// </remarks>
 internal sealed record CategoryResponse(

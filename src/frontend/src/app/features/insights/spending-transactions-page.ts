@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { map, Subject } from 'rxjs';
 import { CategoriesStore } from '../../core/categories/categories.store';
@@ -12,6 +12,8 @@ import { InsightText } from './insight-text';
 import { InsightsApi } from './insights.api';
 import { SpendingFilter, UNCLASSIFIED } from './insights.models';
 import { loadOn } from './loaded';
+import { TopBar } from '../../shared/ui/top-bar';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 /**
  * The transactions behind a number: a month's spending, narrowed to a category and a merchant.
@@ -19,7 +21,7 @@ import { loadOn } from './loaded';
  */
 @Component({
   selector: 'app-spending-transactions-page',
-  imports: [TranslocoDirective, RouterLink, MoneyPipe, TransactionRow, TransactionSheet],
+  imports: [Skeleton, TopBar, TranslocoDirective, MoneyPipe, TransactionRow, TransactionSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './spending-transactions-page.html',
   styleUrl: './spending-transactions-page.scss',
@@ -69,9 +71,10 @@ export class SpendingTransactionsPage {
   protected readonly back = computed(() => {
     const filter = this.result()?.filter;
     const category = filter?.category;
+    const month = filter?.month ? `?month=${filter.month}` : '';
     return category && category !== UNCLASSIFIED
-      ? { link: `/overview/categories/${category}`, label: 'insights.transactions.backToCategory' }
-      : { link: '/overview', label: 'insights.category.back' };
+      ? { link: `/overview/categories/${category}${month}`, label: this.categories.label(category) }
+      : { link: `/overview${month}`, label: this.transloco.translate('nav.overview') };
   });
 
   constructor() {

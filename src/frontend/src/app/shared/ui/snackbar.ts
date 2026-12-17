@@ -5,6 +5,8 @@ export interface SnackbarMessage {
   /** An optional action, e.g. "Zastosuj do wszystkich". */
   actionLabel?: string;
   action?: () => void;
+  /** Stays until acted on or replaced, e.g. "a new version is ready". */
+  persistent?: boolean;
 }
 
 /** One message at a time at the bottom of the screen; it hides itself after a while. */
@@ -20,7 +22,22 @@ export class Snackbar {
   show(message: SnackbarMessage): void {
     clearTimeout(this.timer);
     this.state.set(message);
-    this.timer = setTimeout(() => this.dismiss(), Snackbar.durationMs);
+    if (!message.persistent) {
+      this.timer = setTimeout(() => this.dismiss(), Snackbar.durationMs);
+    }
+  }
+
+  /** While a finger is on the message it stays; letting go gives it a full duration again. */
+  hold(): void {
+    clearTimeout(this.timer);
+  }
+
+  release(): void {
+    const message = this.state();
+    if (message && !message.persistent) {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.dismiss(), Snackbar.durationMs);
+    }
   }
 
   dismiss(): void {
@@ -36,14 +53,25 @@ export class Snackbar {
   }
 }
 
-/** Renders the {@link Snackbar} message. Place once, in the shell. */
+/**
+ * Renders the {@link Snackbar} message. Place once, in the shell. It slides in; touching it keeps
+ * it up, and swiping it sideways dismisses it.
+ */
 @Component({
   selector: 'app-snackbar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="snackbar__region" role="status" aria-live="polite">
       @if (snackbar.message(); as m) {
-        <div class="snackbar">
+        <div
+          class="snackbar"
+          [style.transform]="dragX() ? 'translateX(' + dragX() + 'px)' : null"
+          [style.opacity]="dragX() ? 1 - Math.min(Math.abs(dragX()) / 200, 0.8) : null"
+          (pointerdown)="down($event)"
+          (pointermove)="move($event)"
+          (pointerup)="up()"
+          (pointercancel)="up()"
+        >
           <p class="snackbar__text">{{ m.text }}</p>
           @if (m.actionLabel) {
             <button type="button" class="snackbar__action" (click)="snackbar.act()">
@@ -76,6 +104,14 @@ export class Snackbar {
       color: var(--color-bg);
       box-shadow: var(--shadow-overlay);
       pointer-events: auto;
+      touch-action: pan-y;
+      animation: snackbar-in var(--duration-base) var(--ease);
+    }
+    @keyframes snackbar-in {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
     }
     .snackbar__text {
       flex: 1 1 12rem;
@@ -102,4 +138,30 @@ export class Snackbar {
 })
 export class SnackbarHost {
   protected readonly snackbar = inject(Snackbar);
+  protected readonly Math = Math;
+  /** Swiping the message sideways dismisses it. */
+  protected readonly dragX = signal(0);
+  private startX: number | null = null;
+
+  protected down(event: PointerEvent): void {
+    this.snackbar.hold();
+    this.startX = event.pointerType === 'mouse' ? null : event.clientX;
+  }
+
+  protected move(event: PointerEvent): void {
+    if (this.startX !== null) {
+      this.dragX.set(event.clientX - this.startX);
+    }
+  }
+
+  protected up(): void {
+    const dx = this.dragX();
+    this.startX = null;
+    this.dragX.set(0);
+    if (Math.abs(dx) > 80) {
+      this.snackbar.dismiss();
+    } else {
+      this.snackbar.release();
+    }
+  }
 }

@@ -1,6 +1,7 @@
 .page {
   display: grid;
-  gap: var(--card-gap);
+  --page-gap: var(--card-gap);
+  gap: var(--page-gap);
   max-width: 560px;
 }
 
@@ -62,10 +63,66 @@
   font-weight: var(--weight-medium);
 }
 
-// Large targets: this screen is worked through with a thumb.
-.item__confirm,
-.item__skip {
+// A new card slides in from the side, like the next item of a native review flow.
+.item--enter {
+  animation: review-in var(--duration-base) var(--ease);
+}
+
+@keyframes review-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+.progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.progress__bar {
   width: 100%;
-  min-height: 52px;
-  font-size: var(--text-body);
+  height: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--chart-grid);
+  overflow: hidden;
+  appearance: none;
+
+  &::-webkit-progress-bar {
+    background: var(--chart-grid);
+  }
+
+  &::-webkit-progress-value {
+    background: var(--color-accent);
+    transition: width var(--duration-base) var(--ease);
+  }
+
+  &::-moz-progress-bar {
+    background: var(--color-accent);
+  }
+}
+
+// Large targets pinned in the thumb's reach: this screen is worked through one-handed.
+.actions {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: var(--space-3) var(--gutter);
+  background: linear-gradient(to bottom, transparent, var(--color-bg) var(--space-4));
+
+  .button {
+    min-height: 52px;
+    font-size: var(--text-body);
+  }
+}
+
+@media (min-width: 1024px) {
+  .actions {
+    bottom: 0;
+  }
 }

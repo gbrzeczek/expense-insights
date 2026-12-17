@@ -16,19 +16,21 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { CategoriesStore } from '../../core/categories/categories.store';
 import { DisplayDatePipe } from '../../shared/format/display-date.pipe';
 import { MoneyPipe } from '../../shared/format/money.pipe';
+import { BottomSheet } from '../../shared/ui/bottom-sheet';
 import { CategoryPicker } from '../../shared/ui/category-picker';
 import { TransactionsApi } from './transactions.api';
 import { CorrectionResponse, TransactionDetail, TransactionItem } from './transactions.models';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 /**
  * The bottom sheet for one transaction: what it is, its category with the likely alternatives as
- * chips (one tap corrects it), reimbursement for money coming in, and the raw bank details.
+ * chips (one tap corrects it), reimbursement for money coming in, and the raw bank details. The
+ * sheet itself (drag, Back, scroll lock) is {@link BottomSheet}.
  */
 @Component({
   selector: 'app-transaction-sheet',
-  imports: [TranslocoDirective, CategoryPicker, DisplayDatePipe, MoneyPipe],
+  imports: [Skeleton, TranslocoDirective, BottomSheet, CategoryPicker, DisplayDatePipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'closed.emit()' },
   templateUrl: './transaction-sheet.html',
   styleUrl: './transaction-sheet.scss',
 })

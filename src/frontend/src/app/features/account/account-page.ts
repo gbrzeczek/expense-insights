@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Session } from '../../core/auth/session';
+import { TopBar } from '../../shared/ui/top-bar';
 
 type Pending = 'logout' | 'delete' | null;
 
 /** Who is signed in, sign out, the owner's way to invitations, and deleting the account. */
 @Component({
   selector: 'app-account-page',
-  imports: [TranslocoDirective, RouterLink],
+  imports: [TopBar, TranslocoDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',

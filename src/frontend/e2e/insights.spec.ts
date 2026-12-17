@@ -200,3 +200,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await shot('transactions');
   });
 }
+
+test('choosing another month keeps the screen where it is', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/overview?month=2026-09');
+  await expect(page.locator('app-insight-card')).toHaveCount(3);
+  const historyLength = await page.evaluate(() => history.length);
+
+  // The next month answers slowly: what is on screen stays, a little faded.
+  let answer: () => void = () => undefined;
+  await page.route('**/api/insights/overview?month=2026-08', async (route) => {
+    await new Promise<void>((resolve) => (answer = resolve));
+    await route.fulfill({ json: { ...overview, month: '2026-08', spent: 4837.02 } });
+  });
+  const august = page.getByRole('link', { name: /sierpień 2026/ });
+  await august.scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  const barsBefore = await page.locator('.bars__column').allInnerTexts();
+
+  await august.tap();
+  await expect(page.locator('.page--refreshing')).toBeVisible();
+  await expect(page.locator('.lead__spent')).toBeVisible();
+  answer();
+  await expect(page.locator('.page--refreshing')).toHaveCount(0);
+  await expect(page.locator('.lead__spent')).toContainText(/4\s837,02/);
+
+  // Same bars in the same places, same scroll position, and no extra Back step.
+  expect(await page.locator('.bars__column').allInnerTexts()).toEqual(barsBefore);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThan(40);
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  await expect(page.getByRole('link', { name: /sierpień 2026/ })).toHaveAttribute(
+    'aria-current',
+    'date',
+  );
+});

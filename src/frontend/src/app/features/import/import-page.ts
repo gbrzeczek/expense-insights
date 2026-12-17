@@ -8,12 +8,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { takeSharedStatement } from '../../core/pwa/shared-statement';
 import { DisplayDatePipe } from '../../shared/format/display-date.pipe';
 import { ImportApi, IMPORTS_URL } from './import.api';
 import { FAILURE_CODES, FailureCode, ImportBatch, MAX_FILE_SIZE } from './import.models';
 import { ImportSummaryPipe } from './import.pipes';
 import { ImportResult } from './import-result';
+import { TopBar } from '../../shared/ui/top-bar';
 
 type UploadState =
   | { kind: 'idle' }
@@ -22,10 +25,13 @@ type UploadState =
   | { kind: 'done'; batch: ImportBatch }
   | { kind: 'failed'; code: FailureCode };
 
-/** Upload an ING statement, see what the import did, and the earlier imports. */
+/**
+ * Upload an ING statement (picked here or shared from another app), see what the import did, and
+ * the earlier imports.
+ */
 @Component({
   selector: 'app-import-page',
-  imports: [TranslocoDirective, DatePipe, DisplayDatePipe, ImportResult, ImportSummaryPipe],
+  imports: [TopBar, TranslocoDirective, DatePipe, DisplayDatePipe, ImportResult, ImportSummaryPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-page.html',
   styleUrl: './import-page.scss',
@@ -33,6 +39,8 @@ type UploadState =
 export class ImportPage {
   private readonly api = inject(ImportApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly accept = '.csv,text/csv';
   protected readonly state = signal<UploadState>({ kind: 'idle' });
@@ -58,13 +66,28 @@ export class ImportPage {
     () => this.uploading() !== null || this.processing() !== null,
   );
 
+  constructor() {
+    // A statement shared from another app (Android share sheet, public/sw.js) is uploaded at once.
+    if (this.route.snapshot.queryParamMap.get('shared') !== null) {
+      void takeSharedStatement().then((file) => {
+        void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+        if (file) {
+          this.upload(file);
+        }
+      });
+    }
+  }
+
   protected onFileSelected(input: HTMLInputElement): void {
     const file = input.files?.[0];
     // Reset so picking the same file again still fires `change`.
     input.value = '';
-    if (!file) {
-      return;
+    if (file) {
+      this.upload(file);
     }
+  }
+
+  private upload(file: File): void {
     if (file.size > MAX_FILE_SIZE) {
       this.state.set({ kind: 'failed', code: 'fileTooLarge' });
       return;

@@ -40,5 +40,17 @@ public sealed class HealthEndpointTests(PostgresFixture postgres) : IntegrationT
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
+    [Fact]
+    public async Task ShareTarget_WithoutTheServiceWorker_OpensTheImportPage()
+    {
+        using var client = _factory.CreateAnonymousClient();
+
+        using var content = new MultipartFormDataContent();
+        using var response = await client.PostAsync(new Uri("/share-target", UriKind.Relative), content, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/import", response.Headers.Location?.OriginalString);
+    }
+
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 }

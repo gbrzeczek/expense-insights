@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
   Invitation,
@@ -10,11 +9,12 @@ import {
   InviteFailure,
   inviteFailure,
 } from './invitations.api';
+import { TopBar } from '../../shared/ui/top-bar';
 
 /** The owner's allow-list: invite a Google address, see who signed in, revoke pending ones. */
 @Component({
   selector: 'app-invitations-page',
-  imports: [TranslocoDirective, RouterLink, DatePipe],
+  imports: [TopBar, TranslocoDirective, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invitations-page.html',
   styleUrl: './invitations-page.scss',

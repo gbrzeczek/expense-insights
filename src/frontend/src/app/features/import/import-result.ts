@@ -25,7 +25,6 @@ import { ImportIssuePipe, ImportSummaryPipe, PluralKeyPipe } from './import.pipe
         <p class="result__headline">
           {{ t('import.result.alreadyImported', { date: b.importedAt | date: 'dd.MM.yyyy' }) }}
         </p>
-        <p class="support">{{ t('import.result.alreadyImportedHint') }}</p>
       } @else {
         <p class="result__headline numeric">{{ b | importSummary }}</p>
         <p class="support result__meta">
@@ -167,8 +166,16 @@ import { ImportIssuePipe, ImportSummaryPipe, PluralKeyPipe } from './import.pipe
 export class ImportResult {
   readonly batch = input.required<ImportBatch>();
 
-  protected readonly checks = computed(() => [
-    { name: 'totals', result: this.batch().totalsCheck },
-    { name: 'balance', result: this.batch().balanceCheck },
-  ]);
+  /** Only what went wrong is listed; when everything that could be checked passed, one line says so. */
+  protected readonly checks = computed(() => {
+    const all = [
+      { name: 'totals', result: this.batch().totalsCheck },
+      { name: 'balance', result: this.batch().balanceCheck },
+    ];
+    const failed = all.filter((c) => c.result === 'failed');
+    if (failed.length > 0) {
+      return failed;
+    }
+    return all.some((c) => c.result === 'passed') ? [{ name: 'all', result: 'passed' }] : [];
+  });
 }

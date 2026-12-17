@@ -14,7 +14,30 @@ $desktop: 1024px;
   padding-bottom: calc(var(--nav-height) + var(--space-8) + env(safe-area-inset-bottom));
 }
 
+.offline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  margin-bottom: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: var(--border);
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+}
+
+.offline__icon {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
 .nav {
+  // Stays still while the screen slides (view transitions).
+  view-transition-name: app-nav;
   position: fixed;
   inset: auto 0 0;
   z-index: 10;

@@ -1,6 +1,10 @@
 <section class="page" *transloco="let t">
+  <app-top-bar
+    [title]="t('merchants.title')"
+    [back]="'/transactions'"
+    [backLabel]="t('nav.transactions')"
+  />
   <header class="page__header">
-    <a class="back" routerLink="/transactions">{{ t('transactions.back') }}</a>
     <h1 class="page-title">{{ t('merchants.title') }}</h1>
     <p class="support">{{ t('merchants.intro') }}</p>
   </header>
@@ -55,7 +59,6 @@
           </button>
           @if (open() === group.merchantKey) {
             <div class="group__picker">
-              <p class="support">{{ t('merchants.pickHint') }}</p>
               <app-category-picker
                 [suggestions]="suggestions(group)"
                 [disabled]="saving() !== null"

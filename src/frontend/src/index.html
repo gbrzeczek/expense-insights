@@ -12,9 +12,40 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Wydatki" />
+    <!-- Launch shell: the app mark on paper until Angular replaces <app-root>'s content, so a
+         cold start never flashes white. Colours are --color-bg (light / dark) from _tokens.scss. -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: #f3ebdd;
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']),
+        html:not([data-theme='light']) body {
+          background: #1e1b17;
+        }
+      }
+      .launch {
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+      }
+      .launch img {
+        width: 64px;
+        height: 64px;
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="launch" aria-hidden="true"><img src="favicon.svg" alt="" /></div>
+    </app-root>
     <noscript>Włącz obsługę JavaScriptu, aby korzystać z aplikacji.</noscript>
   </body>
 </html>

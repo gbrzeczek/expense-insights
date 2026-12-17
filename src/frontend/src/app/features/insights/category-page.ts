@@ -1,21 +1,35 @@
-import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { combineLatest, map, Subject } from 'rxjs';
 import { CategoriesStore } from '../../core/categories/categories.store';
-import { formatMoney, MoneyPipe } from '../../shared/format/money.pipe';
+import { MoneyPipe } from '../../shared/format/money.pipe';
 import { MonthBar, MonthBars } from '../../shared/ui/month-bars';
+import { Swipe, SwipeDirection } from '../../shared/ui/swipe';
 import { SummaryCard } from '../../shared/ui/summary-card';
 import { InsightText } from './insight-text';
 import { InsightsApi } from './insights.api';
-import { loadOn } from './loaded';
-import { MonthSwitcher } from './month-switcher';
+import { CategoryDetail } from './insights.models';
+import { isRefreshing, loadOn } from './loaded';
+import { monthBars } from './month-bars-data';
+import { MonthSwitcher, neighbour } from './month-switcher';
+import { TopBar } from '../../shared/ui/top-bar';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 /** Kategoria: the month against the usual, the trend, and the merchants behind it. */
 @Component({
   selector: 'app-category-page',
-  imports: [TranslocoDirective, RouterLink, MoneyPipe, MonthBars, MonthSwitcher, SummaryCard],
+  imports: [
+    Skeleton,
+    TopBar,
+    TranslocoDirective,
+    RouterLink,
+    MoneyPipe,
+    MonthBars,
+    MonthSwitcher,
+    SummaryCard,
+    Swipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category-page.html',
   styleUrl: './category-page.scss',
@@ -23,6 +37,7 @@ import { MonthSwitcher } from './month-switcher';
 export class CategoryPage {
   private readonly api = inject(InsightsApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly locale = inject(LOCALE_ID);
   protected readonly text = inject(InsightText);
@@ -51,22 +66,32 @@ export class CategoryPage {
     if (!d?.month) {
       return [];
     }
-    return d.trend.map((m) => ({
-      label: formatDate(`${m.month}-01`, 'LLL', this.locale).replace('.', ''),
-      description: this.transloco.translate(
-        m.isComplete ? 'insights.historyBar' : 'insights.historyBarPartial',
-        {
-          month: this.text.monthName(m.month),
-          amount: formatMoney(m.spent, this.locale, d.currency),
-        },
-      ),
-      amount: m.spent,
-      selected: m.month === d.month,
-      partial: !m.isComplete,
+    return monthBars(d.trend, {
+      selected: d.month,
+      currency: d.currency,
+      projected: null,
       link: `/overview/categories/${d.categoryId}`,
-      queryParams: { month: m.month },
-    }));
+      locale: this.locale,
+      text: this.text,
+      transloco: this.transloco,
+    });
   });
+
+  protected readonly refreshing = computed(() => isRefreshing(this.state()));
+
+  /** A swipe on the header moves to the neighbouring month. */
+  protected swipe(direction: SwipeDirection, d: CategoryDetail): void {
+    const month = d.month
+      ? neighbour(d.month, direction, d.earliestMonth ?? d.month, d.latestMonth ?? d.month)
+      : null;
+    if (month) {
+      void this.router.navigate([], {
+        queryParams: { month },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
 
   constructor() {
     this.categories.load().catch(() => undefined);

@@ -43,6 +43,11 @@ app.UseAppAuth();
 
 app.MapHealthChecks("/health");
 
+// The PWA's Android share target posts a shared CSV here. The service worker (public/sw.js)
+// normally answers it on the device; without one yet (the first visit), open the import page.
+app.MapPost("/share-target", () => Results.Redirect("/import", permanent: false, preserveMethod: false))
+    .DisableAntiforgery();
+
 // Everything under /api needs a signed-in user unless an endpoint says otherwise.
 var api = app.MapGroup("/api").RequireAuthorization();
 api.MapAuthEndpoints(app.Environment);

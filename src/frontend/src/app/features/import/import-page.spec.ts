@@ -1,6 +1,7 @@
 import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideLocale } from '../../core/i18n/i18n.providers';
 import { IMPORTS_URL } from './import.api';
 import { ImportPage } from './import-page';
@@ -12,7 +13,12 @@ describe('ImportPage', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ImportPage, translocoTesting],
-      providers: [provideLocale(), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideLocale(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
