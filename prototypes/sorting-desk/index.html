@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Biurko sortowania</title>
+<style>
+/* Fonts bundled next to the page (from @fontsource-variable, the same files the app ships). */
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Source Serif 4 Variable'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(fonts/source-serif-4-latin-ext-opsz-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Source Serif 4 Variable'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(fonts/source-serif-4-latin-opsz-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+/* Tokens: copied from src/frontend/src/styles/_tokens.scss (light + "lamp-lit paper" dark). */
+:root {
+  color-scheme: light dark;
+  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-editorial: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --text-page: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --text-section: clamp(1.125rem, 1.05rem + 0.3vw, 1.375rem);
+  --text-body: 1rem; --text-support: 0.875rem; --text-meta: 0.75rem; --text-amount: 0.9375rem;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+  --leading-heading: 1.2; --leading-section: 1.3; --leading-body: 1.55; --leading-support: 1.45;
+  --tracking-heading: 0; --tracking-meta: 0.08em;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --gutter: 16px; --card-padding: 20px; --touch-target: 44px;
+  --radius-card: 12px; --radius-control: 8px; --radius-button: 10px; --radius-pill: 999px;
+  --border: 1px solid var(--color-border);
+  --duration-fast: 120ms; --duration-base: 180ms; --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --color-bg: #f3ebdd; --color-surface: #faf5eb; --color-surface-raised: #fff9f0;
+  --color-ink: #302d29; --color-ink-muted: #71695e; --color-ink-subtle: #837b70;
+  --color-border: #d7cdbe; --color-accent: #657451; --color-accent-hover: #4e5c3c;
+  --color-accent-soft: #e2e7d8; --color-accent-text: #4e5c3c; --color-on-accent: #fff9f0;
+  --color-focus: #4d685c; --shadow-overlay: 0 8px 24px rgb(48 45 41 / 8%);
+  --color-scrim: rgb(30 27 23 / 40%);
+  --chart-1: #657451; --chart-2: #a96f52; --chart-3: #647d89; --chart-4: #a5803e; --chart-5: #8d7285; --chart-6: #938a7d;
+  --chart-grid: #e6dccd;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #1e1b17; --color-surface: #26221d; --color-surface-raised: #2e2924;
+    --color-ink: #ede5d8; --color-ink-muted: #b0a696; --color-ink-subtle: #968c7e;
+    --color-border: #3e3830; --color-accent: #a9b88f; --color-accent-hover: #bdcaa6;
+    --color-accent-soft: #353d2b; --color-accent-text: #a9b88f; --color-on-accent: #1e1b17;
+    --color-focus: #9ec2b0; --shadow-overlay: 0 8px 24px rgb(0 0 0 / 35%); --color-scrim: rgb(0 0 0 / 40%);
+    --chart-1: #a9b88f; --chart-2: #d29a7c; --chart-3: #93aab5; --chart-4: #d2ae6c; --chart-5: #b79aae; --chart-6: #b3aa9c;
+    --chart-grid: #37312a;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #1e1b17; --color-surface: #26221d; --color-surface-raised: #2e2924;
+  --color-ink: #ede5d8; --color-ink-muted: #b0a696; --color-ink-subtle: #968c7e;
+  --color-border: #3e3830; --color-accent: #a9b88f; --color-accent-hover: #bdcaa6;
+  --color-accent-soft: #353d2b; --color-accent-text: #a9b88f; --color-on-accent: #1e1b17;
+  --color-focus: #9ec2b0; --shadow-overlay: 0 8px 24px rgb(0 0 0 / 35%); --color-scrim: rgb(0 0 0 / 40%);
+  --chart-1: #a9b88f; --chart-2: #d29a7c; --chart-3: #93aab5; --chart-4: #d2ae6c; --chart-5: #b79aae; --chart-6: #b3aa9c;
+  --chart-grid: #37312a;
+}
+:root[data-theme='light'] { color-scheme: light; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; }
+}
+
+/* Base */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--color-bg); color: var(--color-ink); font-family: var(--font-ui);
+  font-size: var(--text-body); line-height: var(--leading-body);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior-y: none;
+  display: flex; flex-direction: column; min-height: 100dvh;
+}
+button { font: inherit; color: inherit; }
+.numeric { font-variant-numeric: tabular-nums; }
+.support { font-size: var(--text-support); line-height: var(--leading-support); color: var(--color-ink-muted); margin: 0; }
+.overline { font-size: var(--text-meta); font-weight: var(--weight-medium); letter-spacing: var(--tracking-meta);
+  text-transform: uppercase; color: var(--color-ink-muted); margin: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.button {
+  min-height: var(--touch-target); padding: 0 var(--space-4); border-radius: var(--radius-button);
+  border: 1px solid var(--color-accent); background: var(--color-accent); color: var(--color-on-accent);
+  font-weight: var(--weight-medium); font-size: var(--text-support); cursor: pointer;
+  transition: background var(--duration-fast) var(--ease);
+}
+.button--secondary { background: transparent; color: var(--color-ink); border: var(--border); }
+.button[data-pressed] { background: var(--color-accent-hover); }
+.button--secondary[data-pressed] { background: var(--color-accent-soft); }
+
+/* Header */
+.top { padding: var(--space-3) var(--gutter) var(--space-2); display: grid; gap: var(--space-1); }
+.top__row { display: flex; align-items: center; gap: var(--space-2); }
+.title { font-family: var(--font-editorial); font-weight: var(--weight-regular); font-size: var(--text-page);
+  line-height: var(--leading-heading); letter-spacing: var(--tracking-heading); margin: 0; flex: 1; min-width: 0; }
+.icon-button { min-width: var(--touch-target); min-height: var(--touch-target); border-radius: var(--radius-button);
+  border: var(--border); background: transparent; cursor: pointer; padding: 0 var(--space-3);
+  font-size: var(--text-support); font-weight: var(--weight-medium); }
+.icon-button[aria-pressed='true'] { background: var(--color-accent-soft); }
+.counter { display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.counter strong { font-weight: var(--weight-medium); color: var(--color-ink); }
+
+/* Desk */
+.desk { position: relative; flex: 1; min-height: 520px; overflow: hidden; touch-action: none;
+  user-select: none; -webkit-user-select: none; }
+.tray {
+  position: absolute; left: 0; top: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); text-align: left;
+  border: 1px dashed var(--color-border); border-radius: var(--radius-card); background: transparent;
+  cursor: pointer; overflow: hidden;
+  transition: background var(--duration-base) var(--ease), border-color var(--duration-base) var(--ease);
+}
+.tray::before { /* category colour: a short bar, always next to the text label */
+  content: ''; position: absolute; left: 0; top: 50%; height: 28px; transform: translateY(-50%); width: 3px;
+  border-radius: var(--radius-pill); background: var(--tray-colour, var(--color-border)); }
+.tray__name { font-size: var(--text-meta); font-weight: var(--weight-medium); line-height: 1.25;
+  overflow-wrap: break-word; hyphens: manual; }
+.tray__count { font-size: var(--text-meta); color: var(--color-ink-muted); }
+.tray[data-magnet] { border-style: solid; border-color: var(--color-accent); }
+.tray[data-over] { background: var(--color-accent-soft); border-style: solid; border-color: var(--color-accent); }
+.tray--more .tray__name { font-weight: var(--weight-semibold); }
+
+.pile-card { position: absolute; left: 0; top: 0; background: var(--color-surface); border: var(--border);
+  border-radius: var(--radius-card); pointer-events: none; }
+.pile-count { position: absolute; left: 0; top: 0; padding: 2px var(--space-2); border-radius: var(--radius-pill);
+  background: var(--color-bg); border: var(--border); font-size: var(--text-meta); color: var(--color-ink-muted);
+  white-space: nowrap; pointer-events: none; }
+
+.receipt {
+  position: absolute; left: 0; top: 0; width: 172px; padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); border: var(--border); border-radius: var(--radius-card);
+  cursor: grab; will-change: transform; touch-action: none; display: grid; gap: 2px;
+}
+.receipt[data-lifted] { box-shadow: var(--shadow-overlay); cursor: grabbing; }
+.receipt__merchant { font-size: var(--text-amount); font-weight: var(--weight-medium); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.receipt__line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.receipt__date { font-size: var(--text-meta); color: var(--color-ink-muted); }
+.receipt__amount { font-size: var(--text-amount); font-weight: var(--weight-medium); white-space: nowrap; }
+.receipt__guess { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px dashed var(--color-border);
+  font-size: var(--text-meta); color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.receipt__guess b { font-weight: var(--weight-medium); color: var(--color-ink); }
+
+.toast { position: fixed; left: var(--gutter); right: var(--gutter); bottom: calc(96px + env(safe-area-inset-bottom));
+  margin: 0 auto; max-width: 420px; display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-card);
+  background: var(--color-ink); color: var(--color-bg); font-size: var(--text-support);
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease), transform var(--duration-base) var(--ease); z-index: 50; }
+.toast[data-shown] { opacity: 1; transform: none; pointer-events: auto; }
+.toast__text { flex: 1; min-width: 0; }
+.toast__undo { min-height: var(--touch-target); padding: 0 var(--space-3); border: 0; background: transparent;
+  color: inherit; font-weight: var(--weight-semibold); text-decoration: underline; cursor: pointer; }
+
+/* Bottom sheet */
+.scrim { position: fixed; inset: 0; background: var(--color-scrim); opacity: 0; pointer-events: none;
+  transition: opacity 220ms var(--ease-sheet); z-index: 60; }
+.scrim[data-open] { opacity: 1; pointer-events: auto; transition-duration: 320ms; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 86dvh; overflow: auto; z-index: 61;
+  background: var(--color-surface-raised); border-top: var(--border); border-radius: var(--radius-card) var(--radius-card) 0 0;
+  padding: var(--space-2) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+  transform: translateY(105%); transition: transform 220ms var(--ease-sheet); visibility: hidden; }
+.sheet[data-open] { transform: none; transition-duration: 320ms; visibility: visible; }
+.sheet__grip { width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--color-border); margin: 0 auto var(--space-3); }
+.sheet h2 { font-size: var(--text-section); font-weight: var(--weight-medium); line-height: var(--leading-section); margin: 0; }
+.sheet section { margin-top: var(--space-6); display: grid; gap: var(--space-2); }
+.kv { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-support); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { min-height: var(--touch-target); padding: 0 var(--space-4) 0 var(--space-3); border-radius: var(--radius-pill);
+  border: var(--border); background: var(--color-surface); cursor: pointer; font-size: var(--text-support);
+  display: inline-flex; align-items: center; gap: var(--space-2); }
+.chip::before { content: ''; width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--chip-colour, var(--color-border)); }
+.chip--suggested { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.chip small { color: var(--color-ink-muted); font-size: var(--text-meta); }
+.option { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; width: 100%;
+  min-height: var(--touch-target); padding: var(--space-3) var(--space-4); border: var(--border); border-radius: var(--radius-card);
+  background: var(--color-surface); cursor: pointer; }
+.option span { font-size: var(--text-support); color: var(--color-ink-muted); }
+.mock-note { font-size: var(--text-support); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control);
+  background: var(--color-accent-soft); margin: 0; }
+
+/* List alternative */
+.list { padding: 0 var(--gutter) var(--space-8); }
+.list[hidden], .desk[hidden] { display: none; }
+.list h2 { font-size: var(--text-section); font-weight: var(--weight-medium); margin: var(--space-6) 0 var(--space-2); }
+.rows { list-style: none; margin: 0; padding: 0; background: var(--color-surface); border: var(--border); border-radius: var(--radius-card); }
+.rows li + li { border-top: var(--border); }
+.row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-3) var(--space-4);
+  border: 0; background: transparent; text-align: left; cursor: pointer; }
+.row__main { flex: 1; min-width: 0; }
+.row__title { display: block; font-weight: var(--weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row__amount { font-size: var(--text-amount); font-weight: var(--weight-medium); text-align: right; white-space: nowrap; }
+.swatch { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--swatch, var(--color-border)); flex: none; }
+.hint { padding: 0 var(--gutter); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top__row">
+    <h1 class="title">Do sprawdzenia</h1>
+    <button type="button" class="icon-button" id="view-toggle" aria-pressed="false">Lista</button>
+    <button type="button" class="icon-button" id="theme-toggle" aria-label="Motyw: automatyczny">Auto</button>
+  </div>
+  <p class="support counter" aria-live="polite"><span id="count-sorted"></span><span id="count-left" class="numeric"></span></p>
+</header>
+<p class="support hint" id="hint">Pchnij paragon do tacy. Przytrzymaj: więcej opcji.</p>
+
+<main class="desk" id="desk" aria-label="Biurko z paragonami"></main>
+<section class="list" id="list" hidden aria-label="Lista do sprawdzenia"></section>
+
+<div class="toast" id="toast" role="status"><span class="toast__text" id="toast-text"></span>
+  <button type="button" class="toast__undo" id="toast-undo">Cofnij</button></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></div>
+
+<script src="data.js"></script>
+<script>
+'use strict';
+/* ---------- Data and formatting (every number is computed here) ---------- */
+const DATA = window.DESK_DATA;
+const CATS = DATA.categories; // most used first
+const TRAY_CATS = 9; // categories with their own tray; the rest live in "Więcej…"
+const catIndex = new Map(CATS.map((c, i) => [c.name, i]));
+const colourOf = (name) => `var(--chart-${(catIndex.get(name) % 6) + 1})`;
+const shortOf = (name) => CATS[catIndex.get(name)]?.short ?? name;
+const NBSP = '\u00a0';
+
+const toCents = (s) => { const neg = s.startsWith('-'); const [z, g = '0'] = s.replace('-', '').split('.');
+  const c = Number(z) * 100 + Number((g + '0').slice(0, 2)); return neg ? -c : c; };
+function money(cents) {
+  const abs = Math.abs(cents); const zl = Math.floor(abs / 100).toString(); const gr = String(abs % 100).padStart(2, '0');
+  const grouped = zl.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+  return `${cents < 0 ? '\u2212' : ''}${grouped},${gr}${NBSP}zł`;
+}
+const date = (iso) => iso.split('-').reverse().join('.');
+const percent = (p) => `${Math.round(p * 100)}%`;
+
+const items = DATA.queue.map((q, i) => ({ ...q, id: i, cents: toCents(q.amount), state: i < 3 ? 'desk' : 'pile', category: null }));
+
+/** "Pewnie: X", "Raczej: X", "X czy Y?" or "Bez podpowiedzi": the suggestion in words. */
+function guessText(item) {
+  const [a, b] = item.suggestions;
+  if (!a) return { lead: 'Bez podpowiedzi', name: '' };
+  if (b && a.confidence - b.confidence < 0.1) return { lead: '', name: `${shortOf(a.category)} czy ${shortOf(b.category)}?` };
+  return { lead: a.confidence >= 0.85 ? 'Pewnie: ' : 'Raczej: ', name: shortOf(a.category) };
+}
+const tierText = (t) => (t === 'A' ? 'reguła' : 'podobny opis');
+
+/* ---------- Elements ---------- */
+const $ = (id) => document.getElementById(id);
+const desk = $('desk');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
+
+const trays = CATS.slice(0, TRAY_CATS).map((c) => ({ cat: c.name, label: c.short }));
+trays.push({ cat: null, label: 'Więcej…' });
+for (const t of trays) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'tray' + (t.cat ? '' : ' tray--more');
+  if (t.cat) el.style.setProperty('--tray-colour', colourOf(t.cat));
+  el.innerHTML = `<span class="tray__name"></span><span class="tray__count numeric"></span>`;
+  el.firstChild.textContent = t.label.replace('Subskrypcje', 'Sub\u00adskrypcje'); // Chromium has no Polish hyphenation
+  el.addEventListener('click', () => (t.cat ? openTraySheet(t.cat) : openAllSheet()));
+  desk.append(el);
+  t.el = el;
+}
+const trayFor = (cat) => trays.find((t) => t.cat === cat) ?? trays[trays.length - 1];
+
+const pileCards = [0, 1].map(() => { const el = document.createElement('div'); el.className = 'pile-card'; desk.append(el); return el; });
+const pileCount = document.createElement('div'); pileCount.className = 'pile-count numeric'; desk.append(pileCount);
+
+/* ---------- Layout ---------- */
+const R_W = 172, R_H = 92; // receipt width; height of a receipt without the "Oczekująca" line
+let W = 0, H = 0;
+const slots = [ { dx: 0, dy: 6, a: -0.03 }, { dx: -12, dy: -14, a: 0.06 }, { dx: 14, dy: 22, a: -0.08 } ];
+let pile = { x: 0, y: 0 };
+
+function layout() {
+  W = desk.clientWidth; H = desk.clientHeight;
+  const pad = 12, gap = 8, rowH = 64, sideW = Math.min(96, Math.max(72, (W - 2 * pad - R_W - 2 * gap) / 2));
+  const place = (t, x, y, w, h) => { Object.assign(t, { x, y, w, h }); Object.assign(t.el.style, {
+    transform: `translate(${x}px, ${y}px)`, width: `${w}px`, height: `${h}px` }); };
+  const rowW = (W - 2 * pad - 2 * gap) / 3;
+  for (let i = 0; i < 3; i++) place(trays[i], pad + i * (rowW + gap), pad, rowW, rowH);
+  const sideTop = pad + rowH + gap, sideH = (H - 2 * pad - 2 * rowH - 4 * gap - gap) / 2;
+  place(trays[3], pad, sideTop + gap, sideW, sideH);
+  place(trays[4], pad, sideTop + 2 * gap + sideH, sideW, sideH);
+  place(trays[5], W - pad - sideW, sideTop + gap, sideW, sideH);
+  place(trays[6], W - pad - sideW, sideTop + 2 * gap + sideH, sideW, sideH);
+  for (let i = 0; i < 3; i++) place(trays[7 + i], pad + i * (rowW + gap), H - pad - rowH, rowW, rowH);
+  pile = { x: W / 2, y: H / 2 - 4 };
+  bounds = { l: pad + sideW + gap + 20, r: W - pad - sideW - gap - 20, t: pad + rowH + 20, b: H - pad - rowH - 20 };
+  pileCards.forEach((el, i) => { el.style.width = `${R_W}px`; el.style.height = `${R_H}px`;
+    el.style.transform = `translate(${pile.x - R_W / 2 + (i ? 10 : -8)}px, ${pile.y - R_H / 2 + (i ? 10 : 4)}px) rotate(${i ? 4 : -3}deg)`; });
+  pileCount.style.transform = `translate(${pile.x - 40}px, ${pile.y + R_H / 2 + 26}px)`;
+}
+let bounds = { l: 0, r: 0, t: 0, b: 0 };
+
+/* ---------- Bodies: one per receipt on the desk ---------- */
+const bodies = new Map(); // item id -> body
+let zTop = 10;
+
+function makeBody(item, slotIndex) {
+  const el = document.createElement('div');
+  el.className = 'receipt'; el.tabIndex = 0; el.setAttribute('role', 'button');
+  const g = guessText(item);
+  el.innerHTML = `<div class="receipt__merchant"></div>
+    <div class="receipt__line"><span class="receipt__date numeric"></span><span class="receipt__amount numeric"></span></div>
+    ${item.pending ? '<div class="receipt__date">Oczekująca</div>' : ''}
+    <div class="receipt__guess"></div>`;
+  el.querySelector('.receipt__merchant').textContent = item.merchant;
+  el.querySelector('.receipt__date').textContent = date(item.date);
+  el.querySelector('.receipt__amount').textContent = money(item.cents);
+  const guess = el.querySelector('.receipt__guess');
+  guess.textContent = g.lead; const b = document.createElement('b'); b.textContent = g.name; guess.append(b);
+  el.setAttribute('aria-label', `${item.merchant}, ${date(item.date)}${item.pending ? ', oczekująca' : ''}, ${money(item.cents)}. ${g.lead}${g.name}. Enter: opcje.`);
+  desk.append(el);
+  const s = slots[slotIndex % slots.length];
+  const body = { item, el, h: el.offsetHeight || R_H, x: pile.x + s.dx, y: pile.y + s.dy, a: s.a, s: 1, vx: 0, vy: 0, va: 0, vs: 0,
+    mode: 'rest', target: null, z: 0 };
+  el.style.zIndex = body.z = 10 - slotIndex;
+  bindPointer(body);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openItemSheet(item); } });
+  bodies.set(item.id, body);
+  render(body);
+  return body;
+}
+
+function render(b) {
+  b.el.style.transform = `translate3d(${b.x - R_W / 2}px, ${b.y - b.h / 2}px, 0) rotate(${b.a}rad) scale(${b.s})`;
+  b.el.style.opacity = b.mode === 'catch' ? String(Math.min(1, Math.max(0, (b.s - 0.3) / 0.5))) : '';
+}
+
+/* ---------- Physics ---------- */
+const FRICTION = 1100;    // px/s², sliding (Coulomb) friction of paper on a desk
+const DRAG = 1.2;          // 1/s, a little extra air/linear damping
+const SPIN_FRICTION = 7;   // rad/s²
+const MAGNET = 2600;       // px/s² at the tray for confidence 1; scales with confidence²
+const MAGNET_RANGE = 360;  // px: the pull halves at this distance
+const MAX_SPEED = 2600;
+const K = 130, C = 2 * 0.8 * Math.sqrt(130); // catch spring: ζ = 0.8, settles in ~1 s, overshoot ~1.5%
+
+function magnetPull(b) {
+  let ax = 0, ay = 0;
+  for (const sug of b.item.suggestions) {
+    const t = trayFor(sug.category);
+    const dx = t.x + t.w / 2 - b.x, dy = t.y + t.h / 2 - b.y, d = Math.hypot(dx, dy) || 1;
+    const f = MAGNET * sug.confidence ** 2 / (1 + (d / MAGNET_RANGE) ** 2);
+    ax += (f * dx) / d; ay += (f * dy) / d;
+  }
+  return [ax, ay];
+}
+
+function trayAt(x, y, inflate = 6) {
+  return trays.find((t) => x > t.x - inflate && x < t.x + t.w + inflate && y > t.y - inflate && y < t.y + t.h + inflate);
+}
+
+function stepSlide(b, dt) {
+  const [mx, my] = magnetPull(b);
+  const m = Math.hypot(mx, my), v = Math.hypot(b.vx, b.vy);
+  if (v < 4) {
+    if (m <= FRICTION) { b.vx = b.vy = 0; } // static friction holds it
+    else { b.vx += (mx / m) * (m - FRICTION) * dt; b.vy += (my / m) * (m - FRICTION) * dt; }
+  } else {
+    const nvx = b.vx + (mx - (FRICTION * b.vx) / v) * dt, nvy = b.vy + (my - (FRICTION * b.vy) / v) * dt;
+    if (nvx * b.vx + nvy * b.vy < 0 && m <= FRICTION) { b.vx = b.vy = 0; } // friction stops it, never reverses it
+    else { b.vx = nvx; b.vy = nvy; }
+  }
+  const damp = Math.exp(-DRAG * dt); b.vx *= damp; b.vy *= damp;
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  // Spin: slows by friction, and much faster once the paper has stopped sliding.
+  const sv = Math.sign(b.va); b.va -= sv * SPIN_FRICTION * dt; if (Math.sign(b.va) !== sv) b.va = 0;
+  b.va *= Math.exp(-(b.vx || b.vy ? 1.5 : 10) * dt);
+  b.a += b.va * dt;
+  const hit = trayAt(b.x, b.y);
+  if (hit) return startCatch(b, hit);
+  // The desk's open edges (between trays) stop the paper with a soft, low bounce.
+  if (b.x < bounds.l - 60 || b.x > bounds.r + 60) { b.x = Math.min(bounds.r + 60, Math.max(bounds.l - 60, b.x)); b.vx *= -0.25; }
+  if (b.y < bounds.t - 40 || b.y > bounds.b + 40) { b.y = Math.min(bounds.b + 40, Math.max(bounds.t - 40, b.y)); b.vy *= -0.25; }
+  if (b.vx === 0 && b.vy === 0 && Math.abs(b.va) < 0.02) { b.va = 0; b.mode = 'rest'; }
+}
+
+function stepSpring(b, dt) {
+  const t = b.target;
+  const err = [t.x - b.x, t.y - b.y, t.a - b.a, t.s - b.s];
+  b.vx += (K * err[0] - C * b.vx) * dt; b.vy += (K * err[1] - C * b.vy) * dt;
+  b.va += (K * err[2] - C * b.va) * dt; b.vs += (K * err[3] - C * b.vs) * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; b.s += b.vs * dt;
+  const still = Math.hypot(err[0], err[1]) < 0.5 && Math.hypot(b.vx, b.vy) < 6 && Math.abs(err[2]) < 0.005
+    && Math.abs(b.va) < 0.05 && Math.abs(err[3]) < 0.005 && Math.abs(b.vs) < 0.02;
+  if (still) { Object.assign(b, { x: t.x, y: t.y, a: t.a, s: t.s, vx: 0, vy: 0, va: 0, vs: 0 }); t.done(b); }
+}
+
+function startCatch(b, tray) {
+  vibrate(8);
+  b.vx *= 0.25; b.vy *= 0.25; b.va *= 0.3; // the tray's rim takes most of the momentum
+  b.a = Math.atan2(Math.sin(b.a), Math.cos(b.a));
+  b.mode = 'catch';
+  b.target = { x: tray.x + tray.w / 2, y: tray.y + tray.h / 2, a: 0, s: 0.3, done: () => caught(b, tray) };
+}
+
+function step(b, dt) {
+  if (b.mode === 'slide') stepSlide(b, dt);
+  else if (b.mode === 'catch' || b.mode === 'return') stepSpring(b, dt);
+}
+const awake = (b) => b.mode === 'slide' || b.mode === 'catch' || b.mode === 'return';
+
+/* rAF loop: runs only while something moves, stops when all is still, pauses in a hidden tab. */
+const stats = { frames: 0, starts: 0, stops: 0, running: false };
+window.__deskStats = stats;
+let raf = 0, last = 0;
+function kick() {
+  if (reduceMotion.matches) { settleNow(); return; }
+  if (stats.running || document.hidden) return;
+  stats.running = true; stats.starts++; last = performance.now();
+  raf = requestAnimationFrame(frame);
+}
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 30); last = now; stats.frames++;
+  let any = false;
+  for (const b of [...bodies.values()]) {
+    if (!awake(b)) continue;
+    for (let i = 0; i < 2; i++) if (awake(b)) step(b, dt / 2);
+    if (bodies.has(b.item.id)) render(b);
+    any = any || awake(b);
+  }
+  updateMagnets();
+  if (any && !document.hidden) raf = requestAnimationFrame(frame);
+  else { stats.running = false; stats.stops++; }
+}
+/** Reduced motion: run the same physics to the end without drawing, then show the result. */
+function settleNow() {
+  for (let n = 0; n < 4000; n++) {
+    let any = false;
+    for (const b of [...bodies.values()]) if (awake(b)) { step(b, 1 / 120); any = true; }
+    if (!any) break;
+  }
+  for (const b of bodies.values()) render(b);
+  updateMagnets();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(raf); if (stats.running) { stats.running = false; stats.stops++; } }
+  else if ([...bodies.values()].some(awake)) kick();
+});
+
+/** Trays the moving receipt is pulled to get a solid outline (the receipt says which, in words). */
+function updateMagnets(b = [...bodies.values()].find((x) => x.mode === 'drag' || x.mode === 'slide')) {
+  const set = new Set(b ? b.item.suggestions.filter((s) => s.confidence >= 0.3).map((s) => trayFor(s.category)) : []);
+  for (const t of trays) if (t.el.hasAttribute('data-magnet') !== set.has(t)) t.el.toggleAttribute('data-magnet');
+}
+
+/* ---------- Pointer: drag, flick, long press ---------- */
+function bindPointer(b) {
+  const el = b.el;
+  let samples = [], grab = null, pressTimer = 0, longPressed = false, moved = false, overTray = null;
+  el.addEventListener('pointerdown', (e) => {
+    if (b.mode !== 'rest' && b.mode !== 'slide') return;
+    if (e.button > 0) return;
+    el.setPointerCapture(e.pointerId);
+    b.mode = 'drag'; b.vx = b.vy = b.va = 0; b.touched = true;
+    el.style.zIndex = b.z = ++zTop; el.setAttribute('data-lifted', '');
+    const r = desk.getBoundingClientRect();
+    grab = { dx: e.clientX - r.left - b.x, dy: e.clientY - r.top - b.y, x0: e.clientX, y0: e.clientY };
+    samples = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
+    moved = false; longPressed = false;
+    pressTimer = setTimeout(() => { longPressed = true; vibrate(12); release(); openItemSheet(b.item); }, 500);
+    updateMagnets(b);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (b.mode !== 'drag' || !grab) return;
+    if (!moved && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) > 8) { moved = true; clearTimeout(pressTimer); }
+    if (!moved) return;
+    const r = desk.getBoundingClientRect();
+    b.x = e.clientX - r.left - grab.dx; b.y = e.clientY - r.top - grab.dy;
+    samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+    if (samples.length > 8) samples.shift();
+    const t = trayAt(b.x, b.y, 0);
+    if (t !== overTray) { overTray?.el.removeAttribute('data-over'); t?.el.setAttribute('data-over', ''); overTray = t; }
+    render(b);
+  });
+  const release = () => {
+    clearTimeout(pressTimer);
+    el.removeAttribute('data-lifted'); overTray?.el.removeAttribute('data-over'); overTray = null;
+    if (b.mode === 'drag') b.mode = 'rest';
+    grab = null;
+  };
+  const up = (e) => {
+    if (b.mode !== 'drag' || !grab) return;
+    const g = grab; release();
+    if (longPressed || !moved) { updateMagnets(); return; }
+    // Release velocity from the last ~100 ms of the pointer's path.
+    const now = e.timeStamp, recent = samples.filter((s) => now - s.t < 100);
+    const first = recent[0] ?? samples[0], lastS = samples[samples.length - 1];
+    const span = Math.max(16, lastS.t - first.t);
+    let vx = ((lastS.x - first.x) / span) * 1000, vy = ((lastS.y - first.y) / span) * 1000;
+    if (now - lastS.t > 80) vx = vy = 0; // the finger stopped before letting go
+    const sp = Math.hypot(vx, vy); if (sp > MAX_SPEED) { vx *= MAX_SPEED / sp; vy *= MAX_SPEED / sp; }
+    // Spin: velocity at the grab point off the centre turns the paper (r × v), damped by its size.
+    const rx = g.dx, ry = g.dy;
+    b.va = Math.max(-5, Math.min(5, ((rx * vy - ry * vx) / (rx * rx + ry * ry + 6000)) * 0.8));
+    b.vx = vx; b.vy = vy; b.mode = 'slide';
+    const t = trayAt(b.x, b.y, 0);
+    if (t) startCatch(b, t);
+    kick();
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('touchend', (e) => { if (longPressed) e.preventDefault(); });
+  el.addEventListener('pointercancel', () => { release(); updateMagnets(); });
+}
+
+/* ---------- Sorting, undo, refill ---------- */
+const history = [];
+const sortedIn = (cat) => items.filter((i) => i.state === 'sorted' && i.category === cat);
+const left = () => items.filter((i) => i.state !== 'sorted');
+
+function caught(b, tray) {
+  if (tray.cat) return sortItem(b.item, tray.cat);
+  b.mode = 'hold'; // in "Więcej…": ask which category
+  openMoreSheet(b.item);
+}
+
+function sortItem(item, cat) {
+  const b = bodies.get(item.id);
+  if (b) { b.el.remove(); bodies.delete(item.id); }
+  item.state = 'sorted'; item.category = cat;
+  history.push(item);
+  refill(); refresh();
+  showToast(`${item.merchant} → ${shortOf(cat)}`);
+}
+
+/** Moves a receipt from the desk into a tray: animated by the catch spring, or at once. */
+function sendTo(item, cat) {
+  const b = bodies.get(item.id);
+  if (!b) return sortItem(item, cat);
+  const tray = trayFor(cat);
+  b.mode = 'catch';
+  b.target = { x: tray.x + tray.w / 2, y: tray.y + tray.h / 2, a: 0, s: 0.3, done: () => sortItem(item, cat) };
+  kick();
+}
+
+function refill() {
+  const onDesk = () => items.filter((i) => i.state === 'desk').length;
+  for (const next of items) {
+    if (onDesk() >= 3) break;
+    if (next.state !== 'pile') continue;
+    next.state = 'desk';
+    const used = new Set([...bodies.values()].map((x) => x.slot));
+    const slot = [0, 1, 2].find((s) => !used.has(s)) ?? 0;
+    const b = makeBody(next, slot); b.slot = slot; b.el.style.zIndex = b.z = 5 - slot;
+  }
+}
+
+function undo() {
+  const item = history.pop();
+  if (!item) return;
+  const from = trayFor(item.category); // it comes back out of the tray it went into
+  item.state = 'desk'; item.category = null;
+  const b = makeBody(item, 0);
+  b.slot = 0; b.el.style.zIndex = b.z = ++zTop;
+  Object.assign(b, { x: from.x + from.w / 2, y: from.y + from.h / 2, s: 0.3, a: 0, mode: 'return' });
+  b.target = { x: pile.x, y: pile.y - 20, a: -0.02, s: 1, done: () => { b.mode = 'rest'; } };
+  render(b); hideToast(); refresh(); kick();
+}
+
+/* ---------- Counters, toast ---------- */
+function refresh() {
+  const sorted = items.filter((i) => i.state === 'sorted');
+  const rest = left();
+  $('count-sorted').innerHTML = `Posortowane: <strong class="numeric">${sorted.length} z ${items.length}</strong>`;
+  $('count-left').textContent = `Zostało ${rest.length} · ${money(rest.reduce((s, i) => s + i.cents, 0))}`;
+  const pileN = items.filter((i) => i.state === 'pile').length;
+  pileCount.textContent = pileN ? `W stosie: ${pileN}` : 'Stos pusty';
+  pileCards.forEach((el, i) => { el.style.visibility = pileN > i ? '' : 'hidden'; });
+  for (const t of trays) {
+    const n = t.cat ? sortedIn(t.cat).length : items.filter((i) => i.state === 'sorted' && catIndex.get(i.category) >= TRAY_CATS).length;
+    t.el.lastChild.textContent = n ? `${n} szt.` : '';
+    t.el.setAttribute('aria-label', `${t.label}${n ? `, ${n} posortowane` : ''}`);
+  }
+  if (!rest.length && !$('desk').hidden) showToast('Wszystko posortowane.', false);
+  if (!$('list').hidden) renderList();
+}
+
+let toastTimer = 0;
+function showToast(text, canUndo = true) {
+  $('toast-text').textContent = text; $('toast-undo').hidden = !canUndo || !history.length;
+  $('toast').setAttribute('data-shown', '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 6000);
+}
+function hideToast() { $('toast').removeAttribute('data-shown'); }
+$('toast-undo').addEventListener('click', () => { undo(); });
+
+/* ---------- Bottom sheet ---------- */
+let sheetReturn = null, sheetOnClose = null, sheetOpenedAt = 0;
+// A long press opens the sheet under the finger: ignore the click its lift would make.
+$('sheet').addEventListener('click', (e) => {
+  if (performance.now() - sheetOpenedAt < 400) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+function openSheet(html, onClose) {
+  sheetReturn = document.activeElement; sheetOnClose = onClose ?? null; sheetOpenedAt = performance.now();
+  const sheet = $('sheet');
+  sheet.innerHTML = `<div class="sheet__grip" aria-hidden="true"></div>` + html;
+  sheet.setAttribute('data-open', ''); $('scrim').setAttribute('data-open', '');
+  sheet.querySelector('button')?.focus({ preventScroll: true });
+}
+function closeSheet(runOnClose = true) {
+  if (!$('sheet').hasAttribute('data-open')) return;
+  $('sheet').removeAttribute('data-open'); $('scrim').removeAttribute('data-open');
+  const cb = sheetOnClose; sheetOnClose = null;
+  if (runOnClose && cb) cb();
+  if (sheetReturn?.isConnected) sheetReturn.focus({ preventScroll: true });
+}
+$('scrim').addEventListener('click', () => closeSheet());
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function chipsFor(item, only = null) {
+  const sugg = item.suggestions.map((s) => s.category);
+  const order = [...sugg, ...CATS.map((c) => c.name).filter((c) => !sugg.includes(c))].filter((c) => !only || only.includes(c) || sugg.includes(c));
+  return `<div class="chips">${order.map((c) => {
+    const s = item.suggestions.find((x) => x.category === c);
+    return `<button type="button" class="chip${s ? ' chip--suggested' : ''}" data-cat="${esc(c)}" style="--chip-colour:${colourOf(c)}">${esc(c)}${s ? ` <small class="numeric">${percent(s.confidence)}</small>` : ''}</button>`;
+  }).join('')}</div>`;
+}
+
+function openItemSheet(item) {
+  const half = Math.trunc(item.cents / 2);
+  const g = guessText(item);
+  openSheet(`
+    <p class="overline">Paragon</p>
+    <h2 id="sheet-title">${esc(item.merchant)}</h2>
+    <div class="kv"><span class="support">${date(item.date)}${item.pending ? ' · oczekująca' : ''}</span><strong class="numeric">${money(item.cents)}</strong></div>
+    <p class="support">${esc(item.title)}</p>
+    <section aria-label="Odłóż do kategorii">
+      <p class="overline">Podpowiedzi · ${esc(g.lead + g.name)}</p>
+      ${item.suggestions.map((s) => `<div class="kv"><span>${esc(s.category)} <span class="support">· ${tierText(s.tier)}</span></span><span class="numeric">${percent(s.confidence)}</span></div>`).join('') || '<p class="support">Klasyfikator nie ma podpowiedzi.</p>'}
+      ${chipsFor(item)}
+    </section>
+    <section aria-label="Inne opcje">
+      <p class="overline">Inne opcje</p>
+      <button type="button" class="option" data-mock="split">Podziel na dwie kategorie<span class="numeric">Np. ${money(half)} + ${money(item.cents - half)}</span></button>
+      <button type="button" class="option" data-mock="refund">Zwrot kosztów<span>Pomniejsza wydatki w innej kategorii</span></button>
+      ${item.suggestions[0] ? `<button type="button" class="option" data-mock="rule">Reguła dla sprzedawcy<span>Zawsze „${esc(item.merchant)}” → ${esc(item.suggestions[0].category)}</span></button>` : ''}
+      <p class="mock-note" id="mock-note" hidden>Makieta: w aplikacji ta opcja otworzy formularz. Nic nie zapisano.</p>
+    </section>`);
+  bindChips(item);
+  $('sheet').querySelectorAll('[data-mock]').forEach((btn) => btn.addEventListener('click', () => { $('mock-note').hidden = false; }));
+}
+
+function bindChips(item, after) {
+  $('sheet').querySelectorAll('[data-cat]').forEach((btn) => btn.addEventListener('click', () => {
+    const cat = btn.dataset.cat;
+    sheetOnClose = null; closeSheet(false); after?.();
+    const b = bodies.get(item.id);
+    if (b && b.mode === 'hold') { sortItem(item, cat); return; }
+    sendTo(item, cat);
+  }));
+}
+
+function openMoreSheet(item) {
+  const rest = CATS.slice(TRAY_CATS).map((c) => c.name);
+  openSheet(`<p class="overline">Więcej kategorii</p><h2 id="sheet-title">Gdzie odłożyć „${esc(item.merchant)}”?</h2>
+    <p class="support numeric">${money(item.cents)} · ${date(item.date)}</p><section>${chipsFor(item, rest)}</section>`,
+    () => returnToDesk(item));
+  bindChips(item);
+}
+
+function returnToDesk(item) {
+  const b = bodies.get(item.id);
+  if (!b) return;
+  b.mode = 'return';
+  b.target = { x: pile.x, y: pile.y + 30, a: 0.03, s: 1, done: () => { b.mode = 'rest'; } };
+  kick();
+}
+
+function openTraySheet(cat) {
+  const list = sortedIn(cat);
+  const sum = list.reduce((s, i) => s + i.cents, 0);
+  openSheet(`<p class="overline">Taca</p><h2 id="sheet-title">${esc(cat)}</h2>
+    <div class="kv"><span class="support numeric">${list.length} szt.</span><strong class="numeric">${money(sum)}</strong></div>
+    <section>${list.length ? `<ul class="rows">${list.map(rowHtml).join('')}</ul>` : '<p class="support">Na razie pusto.</p>'}</section>
+    <section><button type="button" class="button button--secondary" id="sheet-close">Zamknij</button></section>`);
+  $('sheet-close').addEventListener('click', () => closeSheet());
+}
+
+function openAllSheet() {
+  openSheet(`<p class="overline">Wszystkie kategorie</p><h2 id="sheet-title">Posortowane</h2>
+    <section>${categoryTable()}</section>
+    <section><button type="button" class="button button--secondary" id="sheet-close">Zamknij</button></section>`);
+  $('sheet-close').addEventListener('click', () => closeSheet());
+}
+
+/* ---------- List alternative: the same numbers as plain rows ---------- */
+function rowHtml(i) {
+  const g = guessText(i);
+  return `<li><div class="row"><span class="swatch" style="--swatch:${i.category ? colourOf(i.category) : 'var(--color-border)'}" aria-hidden="true"></span>
+    <span class="row__main"><span class="row__title">${esc(i.merchant)}</span><br><span class="support numeric">${date(i.date)} · ${esc(i.category ?? g.lead + g.name)}</span></span>
+    <span class="row__amount numeric">${money(i.cents)}</span></div></li>`;
+}
+function categoryTable() {
+  const used = CATS.filter((c) => sortedIn(c.name).length);
+  if (!used.length) return '<p class="support">Nic jeszcze nie posortowano.</p>';
+  return `<ul class="rows">${used.map((c) => { const l = sortedIn(c.name);
+    return `<li><div class="row"><span class="swatch" style="--swatch:${colourOf(c.name)}" aria-hidden="true"></span>
+      <span class="row__main"><span class="row__title">${esc(c.name)}</span><br><span class="support numeric">${l.length} szt.</span></span>
+      <span class="row__amount numeric">${money(l.reduce((s, i) => s + i.cents, 0))}</span></div></li>`; }).join('')}</ul>`;
+}
+function renderList() {
+  const rest = left();
+  $('list').innerHTML = `<h2>Do sprawdzenia <span class="support numeric">(${rest.length} · ${money(rest.reduce((s, i) => s + i.cents, 0))})</span></h2>
+    ${rest.length ? `<ul class="rows">${rest.map((i) => rowHtml(i).replace('<div class="row">', `<button type="button" class="row" data-id="${i.id}">`).replace(/<\/div><\/li>$/, '</button></li>')).join('')}</ul>` : '<p class="support">Wszystko posortowane.</p>'}
+    <h2>Posortowane</h2>${categoryTable()}`;
+  $('list').querySelectorAll('[data-id]').forEach((btn) => btn.addEventListener('click', () => openItemSheet(items[Number(btn.dataset.id)])));
+}
+$('view-toggle').addEventListener('click', () => {
+  const toList = $('list').hidden;
+  $('list').hidden = !toList; desk.hidden = toList; $('hint').hidden = toList;
+  $('view-toggle').setAttribute('aria-pressed', String(toList));
+  $('view-toggle').textContent = toList ? 'Biurko' : 'Lista';
+  if (toList) renderList(); else layout();
+});
+
+/* ---------- Theme toggle: auto → jasny → ciemny ---------- */
+const themes = [['auto', 'Auto', 'automatyczny'], ['light', 'Jasny', 'jasny'], ['dark', 'Ciemny', 'ciemny']];
+let theme = 0;
+$('theme-toggle').addEventListener('click', () => {
+  theme = (theme + 1) % 3; const [v, label, name] = themes[theme];
+  if (v === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = v;
+  $('theme-toggle').textContent = label; $('theme-toggle').setAttribute('aria-label', `Motyw: ${name}`);
+});
+
+/* Pressed state for buttons (no :active, as in the app's press directive). */
+document.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('.button, .chip, .option, .icon-button'); b?.setAttribute('data-pressed', ''); });
+document.addEventListener('pointerup', () => document.querySelectorAll('[data-pressed]').forEach((b) => b.removeAttribute('data-pressed')));
+document.addEventListener('pointercancel', () => document.querySelectorAll('[data-pressed]').forEach((b) => b.removeAttribute('data-pressed')));
+
+/* ---------- Start ---------- */
+layout();
+items.filter((i) => i.state === 'desk').forEach((i, n) => { const b = makeBody(i, n); b.slot = n; });
+layout(); // again, now that a receipt's height is known
+for (const b of bodies.values()) { const s = slots[b.slot]; Object.assign(b, { x: pile.x + s.dx, y: pile.y + s.dy }); render(b); }
+refresh();
+// The desk's size changes with the viewport and once the web fonts reflow the header.
+new ResizeObserver(() => {
+  if (desk.hidden) return;
+  layout();
+  for (const b of bodies.values()) {
+    const s = slots[b.slot ?? 0];
+    if (!b.touched && b.mode === 'rest') Object.assign(b, { x: pile.x + s.dx, y: pile.y + s.dy });
+    if (b.mode === 'rest') { b.x = Math.min(bounds.r, Math.max(bounds.l, b.x)); b.y = Math.min(bounds.b, Math.max(bounds.t, b.y)); render(b); }
+  }
+}).observe(desk);
+</script>
+</body>
+</html>
