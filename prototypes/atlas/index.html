@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atlas kupców</title>
+<meta name="description" content="Prototyp: mapa kupców na fałszywych danych testowych">
+<style>
+@font-face {
+  font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4 Variable'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(fonts/source-serif-4-latin-ext-opsz-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Source Serif 4 Variable'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(fonts/source-serif-4-latin-opsz-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* Tokens copied from src/frontend/src/styles/_tokens.scss (Warm Paper Finance). */
+:root {
+  color-scheme: light dark;
+  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-editorial: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --text-page: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --text-section: clamp(1.125rem, 1.05rem + 0.3vw, 1.375rem);
+  --text-body: 1rem; --text-support: 0.875rem; --text-meta: 0.75rem; --text-amount: 0.9375rem;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+  --leading-heading: 1.2; --leading-section: 1.3; --leading-body: 1.55; --leading-support: 1.45;
+  --tracking-meta: 0.08em;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --gutter: 16px; --card-padding: 20px; --touch-target: 44px;
+  --radius-card: 12px; --radius-control: 8px; --radius-button: 10px; --radius-pill: 999px;
+  --border: 1px solid var(--color-border);
+  --duration-fast: 120ms; --duration-base: 180ms; --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --color-bg: #f3ebdd; --color-surface: #faf5eb; --color-surface-raised: #fff9f0;
+  --color-ink: #302d29; --color-ink-muted: #71695e; --color-ink-subtle: #837b70;
+  --color-border: #d7cdbe; --color-accent: #657451; --color-accent-hover: #4e5c3c;
+  --color-accent-soft: #e2e7d8; --color-accent-text: #4e5c3c; --color-on-accent: #fff9f0;
+  --color-focus: #4d685c; --shadow-overlay: 0 8px 24px rgb(48 45 41 / 8%);
+  --chart-1: #657451; --chart-2: #a96f52; --chart-3: #647d89; --chart-4: #a5803e;
+  --chart-5: #8d7285; --chart-6: #938a7d; --chart-grid: #e6dccd;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #1e1b17; --color-surface: #26221d; --color-surface-raised: #2e2924;
+    --color-ink: #ede5d8; --color-ink-muted: #b0a696; --color-ink-subtle: #968c7e;
+    --color-border: #3e3830; --color-accent: #a9b88f; --color-accent-hover: #bdcaa6;
+    --color-accent-soft: #353d2b; --color-accent-text: #a9b88f; --color-on-accent: #1e1b17;
+    --color-focus: #9ec2b0; --shadow-overlay: 0 8px 24px rgb(0 0 0 / 35%);
+    --chart-1: #a9b88f; --chart-2: #d29a7c; --chart-3: #93aab5; --chart-4: #d2ae6c;
+    --chart-5: #b79aae; --chart-6: #b3aa9c; --chart-grid: #37312a;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #1e1b17; --color-surface: #26221d; --color-surface-raised: #2e2924;
+  --color-ink: #ede5d8; --color-ink-muted: #b0a696; --color-ink-subtle: #968c7e;
+  --color-border: #3e3830; --color-accent: #a9b88f; --color-accent-hover: #bdcaa6;
+  --color-accent-soft: #353d2b; --color-accent-text: #a9b88f; --color-on-accent: #1e1b17;
+  --color-focus: #9ec2b0; --shadow-overlay: 0 8px 24px rgb(0 0 0 / 35%);
+  --chart-1: #a9b88f; --chart-2: #d29a7c; --chart-3: #93aab5; --chart-4: #d2ae6c;
+  --chart-5: #b79aae; --chart-6: #b3aa9c; --chart-grid: #37312a;
+}
+:root[data-theme='light'] { color-scheme: light; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--color-bg); color: var(--color-ink);
+  font: var(--weight-regular) var(--text-body)/var(--leading-body) var(--font-ui);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  overscroll-behavior: none;
+}
+button, select, input { font: inherit; color: inherit; }
+.numeric { font-variant-numeric: tabular-nums; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; height: 100dvh; max-width: 1240px; margin: 0 auto; }
+.head { padding: var(--space-4) var(--gutter) var(--space-2); }
+.head h1 {
+  margin: 0; font: var(--weight-regular) var(--text-page)/var(--leading-heading) var(--font-editorial);
+}
+.head p { margin: var(--space-1) 0 0; color: var(--color-ink-muted); font-size: var(--text-support); line-height: var(--leading-support); }
+.bar { display: flex; gap: var(--space-2); padding: 0 var(--gutter) var(--space-2); align-items: center; flex-wrap: wrap; }
+.seg { display: inline-flex; border: var(--border); border-radius: var(--radius-button); padding: 2px; background: var(--color-surface); }
+.seg button {
+  min-height: 40px; min-width: 64px; border: 0; background: transparent; border-radius: var(--radius-control);
+  padding: 0 var(--space-3); font-size: var(--text-support); font-weight: var(--weight-medium); cursor: pointer;
+}
+.seg button[aria-pressed='true'] { background: var(--color-accent-soft); }
+.btn {
+  min-height: var(--touch-target); min-width: var(--touch-target); border: var(--border);
+  border-radius: var(--radius-button); background: var(--color-surface); padding: 0 var(--space-3);
+  font-size: var(--text-support); font-weight: var(--weight-medium); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+}
+.btn[data-pressed] { background: var(--color-accent-soft); }
+.btn .count {
+  min-width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--color-accent);
+  color: var(--color-on-accent); font-size: var(--text-meta); line-height: 20px; padding: 0 6px;
+}
+.spacer { flex: 1; }
+
+.stage { position: relative; flex: 1; min-height: 0; border-top: var(--border); border-bottom: var(--border); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+canvas.dragging { cursor: grabbing; }
+.zoom { position: absolute; right: var(--gutter); bottom: var(--space-3); display: flex; gap: var(--space-2); }
+
+.controls { padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+.controls label { display: flex; justify-content: space-between; font-size: var(--text-support); color: var(--color-ink-muted); }
+.controls label output { color: var(--color-ink); font-weight: var(--weight-medium); }
+input[type='range'] { width: 100%; height: var(--touch-target); accent-color: var(--color-accent); margin: 0; }
+.controls .support { margin: 0; font-size: var(--text-meta); color: var(--color-ink-muted); }
+
+/* Sheet and corrections panel: surface-raised, barely perceptible shadow. */
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 480px;
+  background: var(--color-surface-raised); border: var(--border); border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0; box-shadow: var(--shadow-overlay);
+  padding: var(--space-4) var(--card-padding) calc(var(--space-6) + env(safe-area-inset-bottom));
+  transform: translateY(0); transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  max-height: 70dvh; overflow: auto; z-index: 10;
+}
+.sheet[hidden] { display: block; transform: translateY(110%); visibility: hidden; transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 220ms; }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet[hidden] { transition: none; } }
+.sheet__head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.sheet h2 { margin: 0; flex: 1; font-size: var(--text-section); font-weight: var(--weight-medium); line-height: var(--leading-section); }
+.overline { font-size: var(--text-meta); font-weight: var(--weight-medium); letter-spacing: var(--tracking-meta); color: var(--color-ink-muted); text-transform: uppercase; margin: 0 0 var(--space-1); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: var(--space-2); vertical-align: 0; }
+dl.facts { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0; }
+dl.facts dt { color: var(--color-ink-muted); font-size: var(--text-support); }
+dl.facts dd { margin: 0; text-align: right; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; font-size: var(--text-amount); }
+.field { display: grid; gap: var(--space-1); font-size: var(--text-support); color: var(--color-ink-muted); }
+.field select {
+  min-height: var(--touch-target); border: var(--border); border-radius: var(--radius-control);
+  background: var(--color-surface); padding: 0 var(--space-3); color: var(--color-ink);
+}
+.fixes { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.fixes li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: var(--border); }
+.fixes li div { flex: 1; }
+.fixes .from { color: var(--color-ink-muted); font-size: var(--text-support); }
+.empty { color: var(--color-ink-muted); font-size: var(--text-support); }
+
+/* List alternative */
+.list { flex: 1; overflow: auto; padding: 0 var(--gutter) var(--space-8); border-top: var(--border); }
+.list section { margin-top: var(--space-6); }
+.list h2 { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-2); font-size: var(--text-body); font-weight: var(--weight-medium); }
+.list h2 .name { flex: 1; }
+.list h2 .share { color: var(--color-ink-muted); font-size: var(--text-support); font-weight: var(--weight-regular); }
+.list ul { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; border-top: var(--border); }
+.list li .who { flex: 1; }
+.list li .who small { display: block; color: var(--color-ink-muted); font-size: var(--text-support); }
+.list .amount { font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; font-size: var(--text-amount); text-align: right; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <h1>Atlas kupców</h1>
+    <p id="summary" class="numeric"></p>
+  </header>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Widok">
+      <button type="button" id="view-map" aria-pressed="true">Mapa</button>
+      <button type="button" id="view-list" aria-pressed="false">Lista</button>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="fixes-btn" aria-haspopup="dialog">Poprawki <span class="count numeric" id="fixes-count">0</span></button>
+    <button type="button" class="btn" id="theme-btn" aria-label="Motyw: automatyczny">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+    </button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="map" role="img" aria-label="Mapa kupców. Ta sama treść jest w widoku Lista."></canvas>
+    <div class="zoom">
+      <button type="button" class="btn" id="fit-btn">Wyśrodkuj</button>
+    </div>
+  </div>
+  <div class="controls" id="controls">
+    <label for="threshold"><span>Próg podobieństwa</span><output id="threshold-out" class="numeric" for="threshold"></output></label>
+    <input type="range" id="threshold" min="0" max="0.8" step="0.05" value="0.2" aria-describedby="threshold-help">
+    <p class="support" id="threshold-help">Wyższy próg zrywa słabe połączenia i dzieli mapę na mniejsze grupy.</p>
+    <p class="support">Dotknij kropki, by zobaczyć kwoty. Przeciągnij ją do innej kategorii, by ją poprawić.</p>
+  </div>
+
+  <div class="list" id="list" hidden></div>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-title" hidden>
+  <div class="sheet__head">
+    <div style="flex:1">
+      <p class="overline" id="sheet-cat"></p>
+      <h2 id="sheet-title"></h2>
+    </div>
+    <button type="button" class="btn" id="sheet-close" aria-label="Zamknij">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <dl class="facts" id="sheet-facts"></dl>
+  <label class="field">Kategoria
+    <select id="sheet-move"></select>
+  </label>
+</div>
+
+<div class="sheet" id="fixes" role="dialog" aria-modal="false" aria-labelledby="fixes-title" hidden>
+  <div class="sheet__head">
+    <h2 id="fixes-title">Poprawki</h2>
+    <button type="button" class="btn" id="fixes-close" aria-label="Zamknij">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <p class="empty" id="fixes-note">Prototyp: poprawki nie są zapisywane.</p>
+  <ul class="fixes" id="fixes-list"></ul>
+</div>
+
+<script src="data.js"></script>
+<script>
+'use strict';
+// ---------------------------------------------------------------------------------------------
+// Formatting (pl-PL). Amounts are integer grosze from data.js; nothing is summed as floats.
+// ---------------------------------------------------------------------------------------------
+const moneyFmt = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+const pctFmt = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
+const decFmt = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (gr) => moneyFmt.format(gr / 100) + '\u00a0zł';
+const isoToPl = (iso) => iso.split('-').reverse().join('.');
+const plural = (n, one, few, many) => {
+  if (n === 1) return one;
+  const t = n % 10, h = n % 100;
+  return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
+};
+const txCount = (n) => `${n} ${plural(n, 'transakcja', 'transakcje', 'transakcji')}`;
+
+// ---------------------------------------------------------------------------------------------
+// Data: merchants and categories (wells). Category order = spend at load, fixed afterwards.
+// ---------------------------------------------------------------------------------------------
+const DATA = window.ATLAS_DATA;
+const nodes = DATA.merchants.map((m, i) => ({ ...m, i, x: 0, y: 0, vx: 0, vy: 0, r: 0, mass: 1, fixed: false }));
+const catSpend = new Map();
+for (const n of nodes) catSpend.set(n.category, (catSpend.get(n.category) || 0) + n.spentGr);
+for (const n of nodes) if (!catSpend.has(n.labelCategory)) catSpend.set(n.labelCategory, 0);
+const categories = [...catSpend.entries()].sort((a, b) => b[1] - a[1]).map(([name], i) => ({ name, i, color: `--chart-${(i % 6) + 1}`, x: 0, y: 0 }));
+const catByName = new Map(categories.map((c) => [c.name, c]));
+const totalGr = nodes.reduce((s, n) => s + n.spentGr, 0);
+const maxGr = Math.max(...nodes.map((n) => n.spentGr));
+
+// Wells on a 3-column grid (world units = CSS px at zoom 1).
+const COLS = 3, CELL_X = 180, CELL_Y = 200, WELL_R = 70;
+categories.forEach((c, i) => {
+  c.x = (i % COLS) * CELL_X;
+  c.y = Math.floor(i / COLS) * CELL_Y;
+});
+// Dot area grows with spend; mass with it too (heavier dots move less).
+for (const n of nodes) {
+  n.r = Math.max(5, 22 * Math.sqrt(n.spentGr / maxGr));
+  n.mass = 1 + 3 * (n.spentGr / maxGr);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Similarity: pg_trgm-style trigram Jaccard on merchant keys, blended with "same category".
+// ---------------------------------------------------------------------------------------------
+function trigrams(text) {
+  const set = new Set();
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const padded = `  ${word} `;
+    for (let i = 0; i + 3 <= padded.length; i++) set.add(padded.slice(i, i + 3));
+  }
+  return set;
+}
+const grams = nodes.map((n) => trigrams(n.key));
+const trgm = nodes.map((_, a) => nodes.map((_, b) => {
+  if (a === b) return 0;
+  let inter = 0;
+  for (const g of grams[a]) if (grams[b].has(g)) inter++;
+  return inter / (grams[a].size + grams[b].size - inter);
+}));
+const W_NAME = 0.55, W_CAT = 0.45, NEIGHBOURS = 5;
+let springs = [];      // all candidate springs {a, b, sim}
+let active = [];       // springs at or above the threshold
+let threshold = 0.2;
+
+function buildSprings() {
+  const seen = new Map();
+  for (const a of nodes) {
+    const scored = nodes.filter((b) => b !== a).map((b) => ({ b, sim: W_NAME * trgm[a.i][b.i] + (a.category === b.category ? W_CAT : 0) }))
+      .filter((s) => s.sim > 0.05).sort((x, y) => y.sim - x.sim).slice(0, NEIGHBOURS);
+    for (const { b, sim } of scored) {
+      const id = a.i < b.i ? `${a.i}-${b.i}` : `${b.i}-${a.i}`;
+      if (!seen.has(id)) seen.set(id, { a, b, sim });
+    }
+  }
+  springs = [...seen.values()];
+  active = springs.filter((s) => s.sim >= threshold);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Physics: damped springs + weak repulsion (uniform grid) + soft category wells.
+// Paper on a desk: heavy damping, no overshoot to speak of, then completely still.
+// ---------------------------------------------------------------------------------------------
+// Drag per unit mass is c = (1 - DAMPING) / (DAMPING * DT) ≈ 9/s. Against the well (k = WELL_K per unit
+// mass) that is just under critical damping (c = 2√k ≈ 9): a cluster glides home in well under a second
+// and barely overshoots. Heavier dots (more spending) accelerate less under the same spring.
+const DT = 1 / 60, DAMPING = 0.87, REPEL = 1400, REPEL_RANGE = 90, WELL_K = 20, MAX_V = 900;
+// Dry friction (px/s²): a dot whose net push is weaker than this doesn't move at all, so crowded
+// clusters stop instead of creeping for seconds.
+const FRICTION = 150;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function step() {
+  const fx = new Float64Array(nodes.length), fy = new Float64Array(nodes.length);
+  // Springs: higher similarity = shorter and stiffer.
+  for (const s of active) {
+    const { a, b, sim } = s;
+    let dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.hypot(dx, dy) || 0.01;
+    const rest = a.r + b.r + 14 + (1 - sim) * 70;
+    const k = 6 + 40 * sim;
+    const f = k * (d - rest);
+    dx /= d; dy /= d;
+    fx[a.i] += f * dx; fy[a.i] += f * dy;
+    fx[b.i] -= f * dx; fy[b.i] -= f * dy;
+  }
+  // Repulsion on a uniform grid (cell = range), so it stays O(n) as the map grows.
+  const grid = new Map();
+  for (const n of nodes) {
+    const key = `${Math.floor(n.x / REPEL_RANGE)},${Math.floor(n.y / REPEL_RANGE)}`;
+    (grid.get(key) || grid.set(key, []).get(key)).push(n);
+  }
+  for (const n of nodes) {
+    const gx = Math.floor(n.x / REPEL_RANGE), gy = Math.floor(n.y / REPEL_RANGE);
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      for (const m of grid.get(`${gx + ox},${gy + oy}`) || []) {
+        if (m.i <= n.i) continue;
+        let dx = m.x - n.x, dy = m.y - n.y;
+        let d = Math.hypot(dx, dy);
+        if (d >= REPEL_RANGE) continue;
+        if (d < 0.01) { dx = 0.01 * (n.i - m.i); dy = 0.01; d = Math.hypot(dx, dy); }
+        const gap = d - n.r - m.r - 3;
+        let f = REPEL * (1 / Math.max(d, 8) - 1 / REPEL_RANGE) * 8;
+        if (gap < 0) f += -gap * 400; // touching dots push apart firmly
+        dx /= d; dy /= d;
+        fx[n.i] -= f * dx; fy[n.i] -= f * dy;
+        fx[m.i] += f * dx; fy[m.i] += f * dy;
+      }
+    }
+  }
+  let vmax = 0;
+  for (const n of nodes) {
+    if (n.fixed) { n.vx = n.vy = 0; continue; }
+    // Soft well: a gentle pull towards the category's centre, firmer once outside its rim.
+    const c = catByName.get(n.category);
+    const wx = c.x - n.x, wy = c.y - n.y, wd = Math.hypot(wx, wy);
+    // Linear inside the well, capped so a dot dropped far away glides in instead of flying.
+    const pull = WELL_K * n.mass * Math.min(1, 400 / Math.max(wd, 1));
+    fx[n.i] += pull * wx; fy[n.i] += pull * wy;
+    n.vx = (n.vx + (fx[n.i] / n.mass) * DT) * DAMPING;
+    n.vy = (n.vy + (fy[n.i] / n.mass) * DT) * DAMPING;
+    const v = Math.hypot(n.vx, n.vy);
+    const slowed = Math.min(v, MAX_V) - FRICTION * DT;
+    if (slowed <= 0) { n.vx = n.vy = 0; continue; }
+    n.vx *= slowed / v; n.vy *= slowed / v;
+    n.x += n.vx * DT; n.y += n.vy * DT;
+    vmax = Math.max(vmax, Math.hypot(n.vx, n.vy));
+  }
+  return vmax;
+}
+
+// At rest when no dot moves faster than 6 px/s (0.1 px a frame) for 8 frames.
+const REST_SPEED = 6, REST_FRAMES = 8, MAX_RUN_MS = 2500;
+let raf = 0, calmFrames = 0, runStarted = 0, lastTime = 0, acc = 0;
+const stats = { frames: 0, running: false, lastRestAt: 0 }; // read by the Playwright check
+
+function settleNow(maxSteps = 900) {
+  for (let i = 0; i < maxSteps; i++) if (step() < REST_SPEED / 4 && i > 30) break;
+  for (const n of nodes) n.vx = n.vy = 0;
+}
+function kick() {
+  // Reduced motion: no animation at all. The dragged dot follows the finger; the rest settles on drop.
+  if (reducedMotion.matches) { if (!drag) settleNow(); draw(); return; }
+  runStarted = performance.now();
+  calmFrames = 0;
+  if (!raf && !document.hidden) { lastTime = 0; raf = requestAnimationFrame(frame); stats.running = true; }
+}
+function frame(t) {
+  raf = 0;
+  if (!lastTime) lastTime = t - DT * 1000;
+  acc = Math.min(acc + (t - lastTime) / 1000, DT * 4);
+  lastTime = t;
+  let speed = 0;
+  while (acc >= DT) { speed = step(); acc -= DT; }
+  draw(t);
+  stats.frames++;
+  calmFrames = speed < REST_SPEED ? calmFrames + 1 : 0;
+  const snapping = snaps.length > 0;
+  const overtime = !drag && t - runStarted > MAX_RUN_MS;
+  if (!drag && !snapping && (calmFrames >= REST_FRAMES || overtime)) {
+    for (const n of nodes) n.vx = n.vy = 0;
+    stats.running = false; stats.lastRestAt = performance.now();
+    draw();
+    return; // at rest: the loop stops until the next touch
+  }
+  if (!document.hidden) raf = requestAnimationFrame(frame);
+}
+let pausedWhileMoving = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; stats.running = false; pausedWhileMoving = true; }
+  else if (!document.hidden && pausedWhileMoving) { pausedWhileMoving = false; kick(); }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Drawing (canvas). Colours come from the CSS tokens, re-read when the theme changes.
+// ---------------------------------------------------------------------------------------------
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+let colors = {};
+const view = { x: 0, y: 0, k: 1 }; // screen = world * k + (x, y)
+let selected = null, hoverWell = null, snaps = [];
+
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (name) => cs.getPropertyValue(name).trim();
+  colors = {
+    bg: v('--color-bg'), surface: v('--color-surface'), ink: v('--color-ink'), muted: v('--color-ink-muted'),
+    subtle: v('--color-ink-subtle'), border: v('--color-border'), grid: v('--chart-grid'),
+    accent: v('--color-accent'), accentSoft: v('--color-accent-soft'), focus: v('--color-focus'),
+  };
+  for (let i = 1; i <= 6; i++) colors[`--chart-${i}`] = v(`--chart-${i}`);
+}
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function fitView() {
+  const rect = canvas.getBoundingClientRect();
+  const minX = -WELL_R - 10, maxX = (COLS - 1) * CELL_X + WELL_R + 10;
+  const rows = Math.ceil(categories.length / COLS);
+  const minY = -WELL_R - 48, maxY = (rows - 1) * CELL_Y + WELL_R + 10; // room for two-line labels
+  const top = 4;
+  const k = Math.min(rect.width / (maxX - minX), (rect.height - top) / (maxY - minY));
+  view.k = Math.max(0.35, Math.min(k, 1.6));
+  view.x = (rect.width - (maxX - minX) * view.k) / 2 - minX * view.k;
+  view.y = top + Math.max(0, (rect.height - top - (maxY - minY) * view.k) / 2) - minY * view.k;
+  draw();
+}
+const toWorld = (sx, sy) => ({ x: (sx - view.x) / view.k, y: (sy - view.y) / view.k });
+
+function wrapLabel(text, maxWidth) {
+  const words = text.split(' '), lines = [];
+  let line = '';
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (ctx.measureText(next).width > maxWidth && line) { lines.push(line); line = w; } else line = next;
+  }
+  lines.push(line);
+  return lines;
+}
+
+function draw(t = performance.now()) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.save();
+  ctx.fillStyle = colors.bg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.translate(view.x, view.y);
+  ctx.scale(view.k, view.k);
+  const px = 1 / view.k; // one screen pixel in world units
+
+  // Wells: a faint paper region with a dashed rim and a direct label.
+  for (const c of categories) {
+    const target = hoverWell === c;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, WELL_R, 0, Math.PI * 2);
+    ctx.fillStyle = target ? colors.accentSoft : colors.grid;
+    ctx.globalAlpha = target ? 1 : 0.55;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.setLineDash(target ? [] : [4 * px, 4 * px]);
+    ctx.lineWidth = (target ? 2 : 1) * px;
+    ctx.strokeStyle = target ? colors.accent : colors.border;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `500 ${12 * px}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textBaseline = 'alphabetic';
+    const lines = wrapLabel(c.name, Math.min(150 * px, CELL_X - 24));
+    const lineH = 15 * px;
+    let ly = c.y - WELL_R - 6 * px - (lines.length - 1) * lineH;
+    for (const [li, line] of lines.entries()) {
+      const tw = ctx.measureText(line).width;
+      const lx = c.x - tw / 2 + (li === 0 ? 7 * px : 0);
+      if (li === 0) {
+        ctx.fillStyle = colors[c.color];
+        roundRect(lx - 14 * px, ly - 9 * px, 9 * px, 9 * px, 2 * px);
+        ctx.fill();
+      }
+      ctx.fillStyle = colors.muted;
+      ctx.fillText(line, lx, ly);
+      ly += lineH;
+    }
+  }
+
+  // Springs: hairlines, darker for stronger links.
+  ctx.lineWidth = px;
+  for (const s of active) {
+    ctx.strokeStyle = colors.subtle;
+    ctx.globalAlpha = 0.25 + 0.6 * s.sim;
+    ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Snapped springs: two short ends recoil towards their dots and fade (~350 ms).
+  snaps = snaps.filter((sn) => t - sn.t0 < 350);
+  for (const sn of snaps) {
+    const p = (t - sn.t0) / 350;
+    ctx.strokeStyle = colors.muted;
+    ctx.globalAlpha = 1 - p;
+    ctx.lineWidth = 1.5 * px;
+    for (const [from, to] of [[sn.a, sn.b], [sn.b, sn.a]]) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const len = 0.42 * (1 - p);
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(from.x + dx * len, from.y + dy * len);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Dots: charcoal ink, area = spend, category mark at the upper right.
+  for (const n of nodes) {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = colors.ink;
+    ctx.fill();
+    const mr = Math.max(3.2 * px, n.r * 0.32);
+    const ma = -Math.PI / 4;
+    const mx = n.x + Math.cos(ma) * n.r, my = n.y + Math.sin(ma) * n.r;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fillStyle = colors[catByName.get(n.category).color];
+    ctx.fill();
+    ctx.lineWidth = 1.5 * px;
+    ctx.strokeStyle = colors.bg;
+    ctx.stroke();
+    if (n === selected) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r + 4 * px, 0, Math.PI * 2);
+      ctx.lineWidth = 2 * px;
+      ctx.strokeStyle = colors.focus;
+      ctx.stroke();
+    }
+  }
+  // Labels: the selected/dragged dot, plus the largest dots once zoomed in enough to fit them.
+  ctx.font = `500 ${12 * px}px ${getComputedStyle(document.body).fontFamily}`;
+  for (const n of nodes) {
+    const show = n === selected || (drag && drag.node === n) || n.r * view.k >= 16;
+    if (!show) continue;
+    const tw = ctx.measureText(n.name).width;
+    const lx = n.x - tw / 2, ly = n.y + n.r + 14 * px;
+    ctx.fillStyle = colors.bg;
+    ctx.globalAlpha = 0.85;
+    roundRect(lx - 3 * px, ly - 11 * px, tw + 6 * px, 15 * px, 3 * px);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = colors.ink;
+    ctx.fillText(n.name, lx, ly);
+  }
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Gestures: tap a dot (sheet), drag a dot (neighbours follow; drop into a well to reclassify),
+// drag empty paper to pan, pinch or wheel to zoom.
+// ---------------------------------------------------------------------------------------------
+const pointers = new Map();
+let drag = null, pan = null, pinch = null, press = null;
+
+function hitTest(sx, sy) {
+  let best = null, bestD = Infinity;
+  for (const n of nodes) {
+    const d = Math.hypot(n.x * view.k + view.x - sx, n.y * view.k + view.y - sy);
+    const reach = Math.max(n.r * view.k, 22); // ≥ 44 px touch target
+    if (d <= reach && d - n.r * view.k < bestD) { best = n; bestD = d - n.r * view.k; }
+  }
+  return best;
+}
+function wellAt(wx, wy) {
+  return categories.find((c) => Math.hypot(c.x - wx, c.y - wy) <= WELL_R) || null;
+}
+function localPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  const p = localPoint(e);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 2) {
+    if (drag) endDrag(false);
+    press = null; pan = null;
+    const [a, b] = [...pointers.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, vx: view.x, vy: view.y };
+    return;
+  }
+  const node = hitTest(p.x, p.y);
+  press = { id: e.pointerId, start: p, node, moved: false };
+  if (!node) pan = { start: p, vx: view.x, vy: view.y };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  const p = localPoint(e);
+  pointers.set(e.pointerId, p);
+  if (pinch && pointers.size >= 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const k = Math.max(0.35, Math.min(4, pinch.k * d / pinch.d));
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const wx = (pinch.mid.x - pinch.vx) / pinch.k, wy = (pinch.mid.y - pinch.vy) / pinch.k;
+    view.k = k; view.x = mid.x - wx * k; view.y = mid.y - wy * k;
+    draw();
+    return;
+  }
+  if (!press || press.id !== e.pointerId) return;
+  if (!press.moved && Math.hypot(p.x - press.start.x, p.y - press.start.y) > 6) {
+    press.moved = true;
+    if (press.node) startDrag(press.node);
+  }
+  if (drag) {
+    const w = toWorld(p.x, p.y);
+    drag.node.x = w.x; drag.node.y = w.y;
+    const well = wellAt(w.x, w.y);
+    hoverWell = well && well.name !== drag.node.category ? well : null;
+    if (reducedMotion.matches) draw();
+  } else if (pan && press.moved) {
+    view.x = pan.vx + p.x - pan.start.x; view.y = pan.vy + p.y - pan.start.y;
+    draw();
+  }
+});
+function pointerEnd(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (pinch) { if (pointers.size < 2) pinch = null; return; }
+  if (!press || press.id !== e.pointerId) return;
+  if (drag) endDrag(e.type === 'pointerup');
+  else if (!press.moved) { press.node ? select(press.node) : closeSheets(); }
+  press = null; pan = null;
+}
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', pointerEnd);
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const p = localPoint(e);
+  const w = toWorld(p.x, p.y);
+  view.k = Math.max(0.35, Math.min(4, view.k * Math.exp(-e.deltaY * 0.0015)));
+  view.x = p.x - w.x * view.k; view.y = p.y - w.y * view.k;
+  draw();
+}, { passive: false });
+
+function startDrag(node) {
+  drag = { node };
+  node.fixed = true;
+  selected = node;
+  canvas.classList.add('dragging');
+  kick();
+}
+function endDrag(drop) {
+  const node = drag.node;
+  node.fixed = false;
+  canvas.classList.remove('dragging');
+  const target = drop ? hoverWell : null;
+  drag = null; hoverWell = null;
+  if (target) moveTo(node, target.name, true);
+  else kick();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reclassify and threshold.
+// ---------------------------------------------------------------------------------------------
+const fixes = []; // {node, from, to}
+function moveTo(node, category, viaDrag) {
+  if (node.category === category) return;
+  const existing = fixes.find((f) => f.node === node);
+  if (existing) {
+    existing.to = category;
+    if (existing.from === category) fixes.splice(fixes.indexOf(existing), 1);
+  } else fixes.push({ node, from: node.category, to: category });
+  node.category = category;
+  if (viaDrag) haptic();
+  rebuild();
+  renderFixes();
+  if (selected === node) renderSheet();
+}
+function rebuild() {
+  const before = new Set(active);
+  buildSprings();
+  if (!reducedMotion.matches) {
+    // Springs that existed before but not now snap visibly.
+    const now = new Set(active.map((s) => `${s.a.i}-${s.b.i}`));
+    for (const s of before) if (!now.has(`${s.a.i}-${s.b.i}`)) snaps.push({ a: s.a, b: s.b, t0: performance.now() });
+  }
+  kick();
+}
+function haptic() { if (navigator.vibrate) navigator.vibrate(10); }
+
+const thresholdInput = document.getElementById('threshold');
+const thresholdOut = document.getElementById('threshold-out');
+function setThreshold(value) {
+  const prev = active;
+  threshold = value;
+  thresholdOut.textContent = decFmt.format(value);
+  active = springs.filter((s) => s.sim >= threshold);
+  const kept = new Set(active);
+  const snapped = prev.filter((s) => !kept.has(s));
+  if (snapped.length) {
+    haptic();
+    if (!reducedMotion.matches) for (const s of snapped) snaps.push({ a: s.a, b: s.b, t0: performance.now() });
+  }
+  kick();
+}
+thresholdInput.addEventListener('input', () => setThreshold(Number(thresholdInput.value)));
+
+// ---------------------------------------------------------------------------------------------
+// Sheet, corrections, list view, theme.
+// ---------------------------------------------------------------------------------------------
+const sheet = document.getElementById('sheet');
+const fixesPanel = document.getElementById('fixes');
+const moveSelect = document.getElementById('sheet-move');
+for (const c of [...categories].sort((a, b) => a.name.localeCompare(b.name, 'pl'))) moveSelect.add(new Option(c.name, c.name));
+
+function select(node) {
+  selected = node;
+  fixesPanel.hidden = true;
+  renderSheet();
+  sheet.hidden = false;
+  draw();
+}
+function renderSheet() {
+  const n = selected;
+  if (!n) return;
+  const c = catByName.get(n.category);
+  document.getElementById('sheet-title').textContent = n.name;
+  const cat = document.getElementById('sheet-cat');
+  cat.innerHTML = '';
+  const sw = document.createElement('span');
+  sw.className = 'swatch'; sw.style.background = `var(${c.color})`;
+  cat.append(sw, n.category);
+  const avg = Math.round(n.spentGr / n.count);
+  const share = (n.spentGr * 100) / totalGr;
+  const rows = [
+    ['Wydatki', money(n.spentGr)],
+    ['Transakcje', String(n.count)],
+    ['Średnio', money(avg)],
+    ['Udział w wydatkach', `${share < 1 ? '<\u00a01' : pctFmt.format(share)}%`],
+    ['Okres', `${isoToPl(DATA.from)} – ${isoToPl(DATA.to)}`],
+    ['Klucz kupca', n.key],
+  ];
+  const dl = document.getElementById('sheet-facts');
+  dl.innerHTML = '';
+  for (const [k, v] of rows) {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  moveSelect.value = n.category;
+}
+moveSelect.addEventListener('change', () => { if (selected) moveTo(selected, moveSelect.value, false); });
+function closeSheets() {
+  const wasOpen = !sheet.hidden;
+  sheet.hidden = true; fixesPanel.hidden = true;
+  if (selected) { selected = null; draw(); }
+  return wasOpen;
+}
+document.getElementById('sheet-close').addEventListener('click', closeSheets);
+document.getElementById('fixes-close').addEventListener('click', () => { fixesPanel.hidden = true; });
+document.getElementById('fixes-btn').addEventListener('click', () => {
+  sheet.hidden = true; selected = null; draw();
+  fixesPanel.hidden = !fixesPanel.hidden;
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
+
+function renderFixes() {
+  document.getElementById('fixes-count').textContent = String(fixes.length);
+  const ul = document.getElementById('fixes-list');
+  ul.innerHTML = '';
+  if (!fixes.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Brak poprawek. Przeciągnij kropkę do innej kategorii albo zmień kategorię w szczegółach.';
+    ul.append(li);
+  }
+  for (const f of fixes) {
+    const li = document.createElement('li');
+    const div = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = f.node.name;
+    const from = document.createElement('span');
+    from.className = 'from';
+    from.textContent = `${f.from} → ${f.to}`;
+    div.append(name, document.createElement('br'), from);
+    const undo = document.createElement('button');
+    undo.type = 'button'; undo.className = 'btn'; undo.textContent = 'Cofnij';
+    undo.addEventListener('click', () => moveTo(f.node, f.from, false));
+    li.append(div, undo);
+    ul.append(li);
+  }
+  if (!document.getElementById('list').hidden) renderList();
+}
+
+function renderList() {
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  const byCat = new Map();
+  for (const n of nodes) (byCat.get(n.category) || byCat.set(n.category, []).get(n.category)).push(n);
+  const groups = [...byCat.entries()].map(([name, items]) => ({ name, items, gr: items.reduce((s, n) => s + n.spentGr, 0) }))
+    .sort((a, b) => b.gr - a.gr);
+  for (const g of groups) {
+    const section = document.createElement('section');
+    const h2 = document.createElement('h2');
+    const sw = document.createElement('span');
+    sw.className = 'swatch'; sw.style.background = `var(${catByName.get(g.name).color})`;
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = g.name;
+    const share = document.createElement('span'); share.className = 'share numeric';
+    const pct = (g.gr * 100) / totalGr;
+    share.textContent = `${pct < 1 ? '<\u00a01' : pctFmt.format(pct)}%`;
+    const amount = document.createElement('span'); amount.className = 'amount'; amount.textContent = money(g.gr);
+    h2.append(sw, name, share, amount);
+    const ul = document.createElement('ul');
+    for (const n of g.items.sort((a, b) => b.spentGr - a.spentGr)) {
+      const li = document.createElement('li');
+      const who = document.createElement('div'); who.className = 'who';
+      who.textContent = n.name;
+      const small = document.createElement('small'); small.textContent = `${txCount(n.count)} · ${n.key}`;
+      who.append(small);
+      const a = document.createElement('span'); a.className = 'amount'; a.textContent = money(n.spentGr);
+      li.append(who, a);
+      ul.append(li);
+    }
+    section.append(h2, ul);
+    list.append(section);
+  }
+}
+
+const viewMap = document.getElementById('view-map'), viewList = document.getElementById('view-list');
+function showList(on) {
+  viewMap.setAttribute('aria-pressed', String(!on));
+  viewList.setAttribute('aria-pressed', String(on));
+  document.getElementById('stage').hidden = on;
+  document.getElementById('controls').hidden = on;
+  document.getElementById('list').hidden = !on;
+  if (on) { closeSheets(); renderList(); } else { resize(); }
+}
+viewMap.addEventListener('click', () => showList(false));
+viewList.addEventListener('click', () => showList(true));
+
+const THEMES = [['auto', 'automatyczny'], ['light', 'jasny'], ['dark', 'ciemny']];
+let themeIdx = 0;
+const themeBtn = document.getElementById('theme-btn');
+function applyTheme() {
+  const [theme, label] = THEMES[themeIdx];
+  if (theme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  themeBtn.setAttribute('aria-label', `Motyw: ${label}`);
+  readColors();
+  draw();
+}
+themeBtn.addEventListener('click', () => { themeIdx = (themeIdx + 1) % THEMES.length; applyTheme(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+document.getElementById('fit-btn').addEventListener('click', fitView);
+
+// [data-pressed] instead of :active, as in core/layout/press.ts.
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.btn');
+  if (!b) return;
+  b.setAttribute('data-pressed', '');
+  const up = () => { b.removeAttribute('data-pressed'); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Start: lay dots out near their wells (deterministic), settle off-screen, then draw once.
+// No motion until the user touches something.
+// ---------------------------------------------------------------------------------------------
+document.getElementById('summary').textContent =
+  `${isoToPl(DATA.from)} – ${isoToPl(DATA.to)} · ${money(totalGr)} · ${nodes.length} kupców`;
+const perCat = new Map();
+for (const n of nodes) {
+  const c = catByName.get(n.category);
+  const k = perCat.get(c) || 0;
+  perCat.set(c, k + 1);
+  const angle = k * 2.399963; // golden angle
+  n.x = c.x + Math.cos(angle) * (10 + 9 * k);
+  n.y = c.y + Math.sin(angle) * (10 + 9 * k);
+}
+buildSprings();
+thresholdOut.textContent = decFmt.format(threshold);
+settleNow(1200);
+renderFixes();
+readColors();
+new ResizeObserver(() => resize()).observe(canvas);
+document.fonts.ready.then(() => { readColors(); fitView(); });
+fitView();
+window.atlas = { stats, nodes, categories, view, get raf() { return raf; } };
+</script>
+</body>
+</html>
