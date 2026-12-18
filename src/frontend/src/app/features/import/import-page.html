@@ -55,13 +55,20 @@
           [attr.aria-label]="t('import.progressLabel')"
         ></progress>
       </div>
-    } @else if (failure(); as code) {
-      <p class="upload__error" role="alert">
+    } @else if (failure(); as f) {
+      <div class="upload__error" role="alert">
         <svg class="upload__icon" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M7 3h2v6H7zm0 8h2v2H7z" />
         </svg>
-        {{ t('import.failure.' + code) }}
-      </p>
+        <div>
+          <p>{{ t('import.failure.' + f.code) }}</p>
+          @if (f.detail) {
+            <p class="upload__detail numeric">
+              {{ t('import.failure.detail', { detail: f.detail }) }}
+            </p>
+          }
+        </div>
+      </div>
     }
   </div>
 

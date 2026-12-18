@@ -8,7 +8,7 @@ namespace ExpenseInsights.Api.Auth;
 /// to the signed-in user, so it is (re)issued on every authenticated GET under <c>/api</c>
 /// (the app calls <c>GET /api/me</c> first), and every state-changing <c>/api</c> request must carry it.
 /// </summary>
-internal static class Xsrf
+internal static partial class Xsrf
 {
     public const string CookieName = "XSRF-TOKEN";
     public const string HeaderName = "X-XSRF-TOKEN";
@@ -30,9 +30,16 @@ internal static class Xsrf
                 Issue(context, antiforgery);
             }
         }
-        else if (!await antiforgery.IsRequestValidAsync(context))
+        else if (await RejectionAsync(context, antiforgery) is { } reason)
         {
             // Runs after authorization, so an anonymous request still gets its 401 first.
+            LogRejected(
+                context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Xsrf)),
+                method,
+                context.Request.Path,
+                reason,
+                context.Request.Headers.ContainsKey(HeaderName),
+                context.Request.Cookies.ContainsKey(CookieName));
             await ApiProblem.Of(StatusCodes.Status400BadRequest, "antiforgery", "The XSRF token is missing or invalid.")
                 .ExecuteAsync(context);
             return;
@@ -40,6 +47,26 @@ internal static class Xsrf
 
         await next(context);
     });
+
+    /// <summary>Why the request's token is not valid (no token values), or null when it is.</summary>
+    private static async Task<string?> RejectionAsync(HttpContext context, IAntiforgery antiforgery)
+    {
+        try
+        {
+            await antiforgery.ValidateRequestAsync(context);
+            return null;
+        }
+        catch (AntiforgeryValidationException e)
+        {
+            return e.Message;
+        }
+    }
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Rejected {Method} {Path}: {Reason} (header sent: {HasHeader}, XSRF cookie sent: {HasCookie})")]
+    private static partial void LogRejected(
+        ILogger logger, string method, PathString path, string reason, bool hasHeader, bool hasCookie);
 
     public static void Clear(HttpContext context) => context.Response.Cookies.Delete(CookieName);
 

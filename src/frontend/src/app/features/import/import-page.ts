@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { isUnreachable } from '../../core/pwa/offline-cache';
 import { takeSharedStatement } from '../../core/pwa/shared-statement';
 import { DisplayDatePipe } from '../../shared/format/display-date.pipe';
 import { ImportApi, IMPORTS_URL } from './import.api';
@@ -23,7 +24,7 @@ type UploadState =
   | { kind: 'uploading'; name: string; percent: number }
   | { kind: 'processing'; name: string }
   | { kind: 'done'; batch: ImportBatch }
-  | { kind: 'failed'; code: FailureCode };
+  | { kind: 'failed'; code: FailureCode; detail?: string };
 
 /**
  * Upload an ING statement (picked here or shared from another app), see what the import did, and
@@ -56,7 +57,7 @@ export class ImportPage {
   });
   protected readonly failure = computed(() => {
     const s = this.state();
-    return s.kind === 'failed' ? s.code : null;
+    return s.kind === 'failed' ? { code: s.code, detail: s.detail ?? null } : null;
   });
   protected readonly result = computed(() => {
     const s = this.state();
@@ -108,14 +109,32 @@ export class ImportPage {
           this.history.reload();
         }
       },
-      error: (error: unknown) => this.state.set({ kind: 'failed', code: failureCode(error) }),
+      error: (error: unknown) => this.state.set({ kind: 'failed', ...failure(error) }),
     });
     this.destroyRef.onDestroy(() => subscription.unsubscribe());
   }
 }
 
-function failureCode(error: unknown): FailureCode {
-  const code =
-    error instanceof HttpErrorResponse ? (error.error as { code?: unknown })?.code : null;
-  return FAILURE_CODES.find((known) => known === code) ?? 'unknown';
+/**
+ * What went wrong, in words the page knows. Anything else keeps its technical details (status and
+ * the server's problem code, e.g. `HTTP 400 · antiforgery`), so the failure can be found in the
+ * server's logs or the monitor's traffic view.
+ */
+export function failure(error: unknown): { code: FailureCode; detail?: string } {
+  if (isUnreachable(error)) {
+    return { code: 'unreachable' };
+  }
+  if (!(error instanceof HttpErrorResponse)) {
+    return { code: 'unknown', detail: error instanceof Error ? error.name : String(error) };
+  }
+  const problem = error.error as { code?: unknown } | null;
+  const code = typeof problem?.code === 'string' ? problem.code : null;
+  const known = FAILURE_CODES.find((c) => c === code);
+  if (known) {
+    return { code: known };
+  }
+  return {
+    code: 'unknown',
+    detail: code ? `HTTP ${error.status} · ${code}` : `HTTP ${error.status}`,
+  };
 }

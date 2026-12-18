@@ -22,6 +22,7 @@ import {
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { unauthorizedInterceptor } from './core/auth/unauthorized.interceptor';
+import { xsrfRetryInterceptor } from './core/auth/xsrf-retry.interceptor';
 import { offlineCacheInterceptor } from './core/pwa/offline-cache';
 import { provideI18n } from './core/i18n/i18n.providers';
 import { installPressFeedback } from './core/layout/press';
@@ -34,14 +35,15 @@ import { TranslatedTitleStrategy } from './core/i18n/translated-title-strategy';
 /**
  * HttpClient as the app uses it. XHR rather than fetch: only XHR reports upload progress (the
  * statement import). Angular's XSRF support sends the server's `XSRF-TOKEN` cookie back as the
- * `X-XSRF-TOKEN` header on every state-changing same-origin request. The offline cache is the
+ * `X-XSRF-TOKEN` header on every state-changing same-origin request; a change rejected for a
+ * missing token is sent once more with a fresh one. The offline cache is the
  * innermost interceptor, so a cached answer still passes the others.
  */
 export function provideApiClient(): EnvironmentProviders {
   return provideHttpClient(
     withXhr(),
     withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
-    withInterceptors([unauthorizedInterceptor, offlineCacheInterceptor]),
+    withInterceptors([unauthorizedInterceptor, xsrfRetryInterceptor, offlineCacheInterceptor]),
   );
 }
 

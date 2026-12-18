@@ -349,8 +349,13 @@ server to roll back to a backup.
   server is off or the backup fails, the pings stop and healthchecks.io emails you. An external
   checker couldn't reach a tailnet-only address anyway, so the server reports out instead.
 - Logs: `docker compose -f deploy/docker-compose.prod.yml logs api` (JSON). Docker rotates them
-  (`json-file`, 3 × 10 MB per container). Caddy keeps no access log, because URIs can contain
-  search terms; errors still show in `logs caddy`. Timer runs: `journalctl -u 'expense-insights-*'`.
+  (`json-file`, 3 × 10 MB per container). Timer runs: `journalctl -u 'expense-insights-*'`.
+- The homelab monitor (`gbrzeczek/homelab`, `https://monitor.gbrzeczek.dev`) shows the same logs
+  under `~/logs`, and every request's status under `~/traffic` from Caddy's access log (query
+  strings removed). A failed request that left no log line shows up there: a 400 the API
+  answered on purpose (e.g. a rejected XSRF token, now also logged as a warning), a 502 from
+  Caddy, or nothing at all when it never reached the server. The import page shows the status and
+  problem code of any failure it has no words for.
 - Memory limits: db 512 MB, api 512 MB, caddy 128 MB. Locally the idle stack used about 160 MB
   (api 92, db 58, caddy 11) after importing the fake data.
 

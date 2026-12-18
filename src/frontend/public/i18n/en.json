@@ -85,7 +85,9 @@
       "unsupportedFormat": "The file wasn't recognised. Upload a CSV exported from ING Bank Śląski.",
       "headerNotFound": "The file has no ING transaction list. Check that it is a CSV export.",
       "headerMismatch": "The columns differ from an ING export. Export the file again, without editing it in a spreadsheet.",
-      "unknown": "The file couldn't be imported. Please try again."
+      "unreachable": "The server can't be reached. Check your internet and Tailscale, then try again.",
+      "unknown": "The file couldn't be imported. Please try again.",
+      "detail": "Details: {{detail}}"
     },
     "result": {
       "overline": "Import result",

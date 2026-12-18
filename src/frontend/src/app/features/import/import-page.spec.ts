@@ -89,6 +89,32 @@ describe('ImportPage', () => {
     );
   });
 
+  it('shows the details of a failure it has no words for', async () => {
+    const { fixture, el } = render();
+    http.expectOne(IMPORTS_URL).flush([]);
+
+    choose(el, new File(['x'], 'other.csv'));
+    http
+      .expectOne({ method: 'POST', url: IMPORTS_URL })
+      .flush({ code: 'antiforgery' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+
+    expect(text(el.querySelector('[role=alert]'))).toBe(
+      'Nie udało się zaimportować pliku. Spróbuj ponownie. Szczegóły: HTTP 400 · antiforgery',
+    );
+  });
+
+  it('says when the server cannot be reached', async () => {
+    const { fixture, el } = render();
+    http.expectOne(IMPORTS_URL).flush([]);
+
+    choose(el, new File(['x'], 'other.csv'));
+    http.expectOne({ method: 'POST', url: IMPORTS_URL }).error(new ProgressEvent('error'));
+    await fixture.whenStable();
+
+    expect(text(el.querySelector('[role=alert]'))).toContain('Brak połączenia z serwerem.');
+  });
+
   it('rejects files over 5 MB without uploading', async () => {
     const { fixture, el } = render();
     http.expectOne(IMPORTS_URL).flush([]);

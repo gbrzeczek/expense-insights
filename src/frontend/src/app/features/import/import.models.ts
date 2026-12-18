@@ -42,6 +42,7 @@ export const FAILURE_CODES = [
   'headerMismatch',
 ] as const;
 
-export type FailureCode = (typeof FAILURE_CODES)[number] | 'unknown';
+/** `unreachable`: no answer from the server; `unknown`: any other failure, shown with its details. */
+export type FailureCode = (typeof FAILURE_CODES)[number] | 'unreachable' | 'unknown';
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;

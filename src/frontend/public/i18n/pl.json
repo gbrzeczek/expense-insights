@@ -85,7 +85,9 @@
       "unsupportedFormat": "Nie rozpoznano pliku. Wgraj plik CSV wyeksportowany z ING Banku Śląskiego.",
       "headerNotFound": "W pliku nie ma listy transakcji ING. Sprawdź, czy to eksport w formacie CSV.",
       "headerMismatch": "Kolumny w pliku różnią się od eksportu ING. Wyeksportuj plik ponownie, bez zmian w arkuszu.",
-      "unknown": "Nie udało się zaimportować pliku. Spróbuj ponownie."
+      "unreachable": "Brak połączenia z serwerem. Sprawdź internet i Tailscale, potem spróbuj ponownie.",
+      "unknown": "Nie udało się zaimportować pliku. Spróbuj ponownie.",
+      "detail": "Szczegóły: {{detail}}"
     },
     "result": {
       "overline": "Wynik importu",

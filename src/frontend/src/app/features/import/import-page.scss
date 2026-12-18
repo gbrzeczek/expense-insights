@@ -91,6 +91,17 @@
     width: 16px;
     height: 16px;
     margin-top: 2px;
+    flex: none;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .upload__detail {
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-weight: var(--weight-regular);
   }
 }
 
