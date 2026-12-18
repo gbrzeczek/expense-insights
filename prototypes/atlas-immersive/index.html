@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120f0c">
+<title>Atlas nocą</title>
+<meta name="description" content="Prototyp v2: immersyjna mapa kupców na fałszywych danych testowych">
+<style>
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Source Serif 4 Variable'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(fonts/source-serif-4-latin-ext-opsz-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Source Serif 4 Variable'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(fonts/source-serif-4-latin-opsz-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+/* "The paper world at night": the dark (lamp-lit paper) tokens, pushed deeper, plus gold. */
+:root {
+  color-scheme: dark;
+  --night: #120f0c;
+  --surface: #26221d;
+  --surface-raised: #2e2924;
+  --ink: #ede5d8;
+  --ink-muted: #b0a696;
+  --border: #3e3830;
+  --gold: #e3bd74;
+  --gold-soft: rgb(227 189 116 / 14%);
+  --accent: #a9b88f;
+  --focus: #9ec2b0;
+  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-editorial: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --gutter: 16px; --touch: 44px; --radius-card: 12px; --radius-button: 10px; --radius-pill: 999px;
+  --text-meta: 0.75rem; --text-support: 0.875rem; --text-body: 1rem; --text-section: 1.25rem;
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --shadow: 0 10px 30px rgb(0 0 0 / 45%);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); overflow: hidden; }
+body {
+  font: 400 var(--text-body)/1.5 var(--font-ui); -webkit-tap-highlight-color: transparent;
+  touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+}
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.numeric { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+#sky { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; transition: opacity 160ms linear; }
+#sky.fade { opacity: 0; }
+
+.hud { position: fixed; z-index: 5; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.top { top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + var(--space-3)) var(--gutter) 0; pointer-events: none; }
+.readout { padding-right: 60px; text-shadow: 0 1px 12px rgb(0 0 0 / 80%); pointer-events: none; }
+.tools { position: fixed; z-index: 5; right: var(--gutter); top: calc(env(safe-area-inset-top) + var(--space-3));
+  display: flex; flex-direction: column; gap: var(--space-2); }
+.readout .date { font-size: var(--text-meta); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.readout .total { font-size: 1.75rem; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; }
+.readout .sub { font-size: var(--text-meta); color: var(--ink-muted); }
+.icon-btn {
+  width: var(--touch); height: var(--touch); border-radius: var(--radius-button); border: 1px solid var(--border);
+  background: rgb(38 34 29 / 78%); display: inline-grid; place-items: center; cursor: pointer; position: relative;
+}
+.icon-btn[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.icon-btn .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill);
+  background: var(--gold); color: #1e1b17; font-size: var(--text-meta); font-weight: 600; line-height: 20px; text-align: center; }
+.icon-btn .badge:empty { display: none; }
+
+.bottom { left: 0; right: 0; bottom: 0; padding: 0 var(--gutter) calc(env(safe-area-inset-bottom) + var(--space-3)); }
+.scrub { display: flex; align-items: center; gap: var(--space-3); background: rgb(38 34 29 / 80%); border: 1px solid var(--border);
+  border-radius: var(--radius-card); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); }
+.scrub .track { flex: 1; position: relative; }
+.scrub input { width: 100%; height: var(--touch); margin: 0; accent-color: var(--gold); background: transparent; }
+.scrub .months { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink-muted); margin-top: -10px; padding: 0 6px; letter-spacing: 0.04em; }
+
+.callout { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 96px);
+  width: min(360px, calc(100vw - 32px)); background: var(--surface-raised); border: 1px solid var(--gold); border-radius: var(--radius-card);
+  padding: var(--space-3) var(--space-4); box-shadow: var(--shadow), 0 0 40px rgb(227 189 116 / 18%); display: flex; gap: var(--space-3); align-items: center;
+  transition: opacity 260ms ease, transform 260ms var(--ease-sheet); }
+.callout[hidden] { display: flex; opacity: 0; transform: translate(-50%, 12px); pointer-events: none; visibility: hidden; transition: opacity 200ms, transform 200ms, visibility 0s 200ms; }
+.callout p { margin: 0; flex: 1; font-size: var(--text-support); }
+.btn { min-height: var(--touch); padding: 0 var(--space-4); border-radius: var(--radius-button); border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; font-size: var(--text-support); font-weight: 500; white-space: nowrap; }
+.btn.primary { background: var(--gold); color: #1e1b17; border-color: var(--gold); }
+.btn[data-pressed] { filter: brightness(1.15); }
+
+.card { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 480px;
+  background: var(--surface-raised); border: 1px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0;
+  padding: var(--space-4) 20px calc(env(safe-area-inset-bottom) + var(--space-4)); box-shadow: var(--shadow);
+  transition: transform 320ms var(--ease-sheet); max-height: 72dvh; overflow: auto; }
+.card[hidden] { display: block; transform: translateY(105%); visibility: hidden; transition: transform 220ms var(--ease-sheet), visibility 0s 220ms; }
+.card header { display: flex; gap: var(--space-3); align-items: flex-start; }
+.card h2 { margin: 0; font-size: var(--text-section); font-weight: 500; line-height: 1.3; }
+.card .cat { font-size: var(--text-meta); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); margin: 0 0 2px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; box-shadow: 0 0 8px currentColor; }
+dl.facts { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--space-4); margin: var(--space-3) 0; }
+dl.facts dt { color: var(--ink-muted); font-size: var(--text-support); }
+dl.facts dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.verdict { border: 1px solid var(--gold); background: var(--gold-soft); border-radius: 10px; padding: var(--space-3); font-size: var(--text-support); margin: var(--space-3) 0; }
+.verdict[hidden] { display: none; }
+.verdict small { display: block; color: var(--ink-muted); margin-top: 4px; }
+.row { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.row[hidden] { display: none; }
+.row select { flex: 1; min-width: 160px; min-height: var(--touch); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0 var(--space-3); }
+
+.toast { position: fixed; z-index: 8; left: var(--gutter); right: calc(var(--gutter) + 56px); top: calc(env(safe-area-inset-top) + 96px); justify-content: space-between;
+  background: var(--surface-raised); border: 1px solid var(--gold); border-radius: var(--radius-pill); padding: 4px 4px 4px var(--space-4);
+  display: flex; gap: var(--space-3); align-items: center; box-shadow: var(--shadow); font-size: var(--text-support);
+  transition: opacity 200ms, transform 260ms var(--ease-sheet); }
+.toast[hidden] { display: flex; opacity: 0; transform: translateY(-10px); visibility: hidden; transition: opacity 200ms, transform 200ms, visibility 0s 200ms; }
+.toast .btn { min-height: 36px; border-radius: var(--radius-pill); }
+
+.intro { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none;
+  transition: opacity 900ms ease; }
+.intro.gone { opacity: 0; }
+.intro h1 { margin: 0; font: 400 clamp(2.5rem, 2rem + 4vw, 4rem)/1.05 var(--font-editorial); letter-spacing: -0.01em;
+  text-shadow: 0 0 40px rgb(227 189 116 / 45%); }
+.intro p { margin: var(--space-3) 0 0; color: var(--ink-muted); letter-spacing: 0.12em; text-transform: uppercase; font-size: var(--text-meta); }
+.skip { position: fixed; z-index: 6; right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + 84px); }
+.skip[hidden] { display: none; }
+
+.panel { position: fixed; z-index: 9; inset: 0; background: var(--night); overflow: auto; padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--gutter) var(--space-6);
+  user-select: text; -webkit-user-select: text; touch-action: pan-y; }
+.panel[hidden] { display: none; }
+.panel header { display: flex; align-items: center; gap: var(--space-3); position: sticky; top: calc(-1 * var(--space-4)); background: var(--night); padding: var(--space-2) 0; }
+.panel h2 { margin: 0; flex: 1; font-size: var(--text-section); font-weight: 500; }
+.panel section { margin-top: var(--space-6); }
+.panel h3 { display: flex; gap: var(--space-2); align-items: baseline; margin: 0 0 var(--space-2); font-size: var(--text-body); font-weight: 500; }
+.panel h3 .n { flex: 1; }
+.panel h3 .s { color: var(--ink-muted); font-size: var(--text-support); font-weight: 400; }
+.panel ul { list-style: none; margin: 0; padding: 0; }
+.panel li { display: flex; gap: var(--space-3); align-items: center; min-height: 56px; border-top: 1px solid var(--border); }
+.panel li .who { flex: 1; }
+.panel li small { display: block; color: var(--ink-muted); font-size: var(--text-support); }
+.panel .amt { font-weight: 500; font-variant-numeric: tabular-nums; }
+.panel .note { color: var(--ink-muted); font-size: var(--text-support); }
+@media (prefers-reduced-motion: reduce) {
+  #sky, .card, .card[hidden], .toast, .toast[hidden], .callout, .callout[hidden], .intro { transition-duration: 0ms !important; }
+}
+</style>
+</head>
+<body>
+<canvas id="sky" role="img" aria-label="Mapa kupców nocą. Ta sama treść jest w widoku Lista."></canvas>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <div>
+    <h1>Twój rok wydatków</h1>
+    <p id="intro-range" class="numeric"></p>
+  </div>
+</div>
+
+<div class="hud top">
+  <div class="readout" aria-live="off">
+    <div class="date numeric" id="r-date"></div>
+    <div class="total numeric" id="r-total"></div>
+    <div class="sub numeric" id="r-sub"></div>
+  </div>
+</div>
+<div class="tools">
+  <button type="button" class="icon-btn" id="b-suspects" aria-label="Do sprawdzenia" aria-pressed="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5" stroke-linecap="round"/></svg>
+    <span class="badge numeric" id="suspect-count"></span>
+  </button>
+  <button type="button" class="icon-btn" id="b-fixes" aria-label="Poprawki">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="badge numeric" id="fix-count"></span>
+  </button>
+  <button type="button" class="icon-btn" id="b-sound" aria-label="Dźwięk" aria-pressed="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4z" stroke-linejoin="round"/><path id="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" stroke-linecap="round" opacity="0.35"/></svg>
+  </button>
+  <button type="button" class="icon-btn" id="b-list" aria-label="Lista">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12" stroke-linecap="round"/><circle cx="4.5" cy="7" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="17" r="1" fill="currentColor"/></svg>
+  </button>
+</div>
+
+<div class="hud bottom" id="scrubber">
+  <div class="scrub">
+    <button type="button" class="icon-btn" id="b-play" aria-label="Odtwórz rok">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 5v14l12-7z" fill="currentColor"/></svg>
+    </button>
+    <div class="track">
+      <label for="t" class="visually-hidden">Dzień roku</label>
+      <input type="range" id="t" min="0" max="364" step="1" value="364">
+      <div class="months numeric" id="months" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>
+
+<button type="button" class="btn skip" id="b-skip">Pomiń</button>
+
+<div class="callout" id="callout" role="status" hidden>
+  <p id="callout-text"></p>
+  <button type="button" class="btn primary" id="callout-go">Pokaż</button>
+</div>
+
+<div class="toast" id="toast" role="status" hidden>
+  <span id="toast-text"></span>
+  <button type="button" class="btn" id="toast-undo">Cofnij</button>
+</div>
+
+<div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="c-name" hidden>
+  <header>
+    <div style="flex:1">
+      <p class="cat" id="c-cat"></p>
+      <h2 id="c-name"></h2>
+    </div>
+    <button type="button" class="icon-btn" id="c-close" aria-label="Zamknij">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div class="verdict" id="c-verdict" hidden></div>
+  <dl class="facts" id="c-facts"></dl>
+  <div class="row">
+    <button type="button" class="btn" id="c-echo">Pokaż podobnych</button>
+    <label class="visually-hidden" for="c-move">Kategoria</label>
+    <select id="c-move" aria-label="Kategoria"></select>
+  </div>
+  <div class="row" id="c-next-row" hidden style="margin-top: 8px">
+    <button type="button" class="btn primary" id="c-accept"></button>
+    <button type="button" class="btn" id="c-next">Następny</button>
+  </div>
+</div>
+
+<div class="panel" id="list" role="dialog" aria-modal="true" aria-labelledby="list-title" hidden>
+  <header><h2 id="list-title">Lista kupców</h2><button type="button" class="icon-btn" id="list-close" aria-label="Zamknij">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div id="list-body"></div>
+</div>
+
+<div class="panel" id="fixes" role="dialog" aria-modal="true" aria-labelledby="fixes-title" hidden>
+  <header><h2 id="fixes-title">Poprawki</h2><button type="button" class="icon-btn" id="fixes-close" aria-label="Zamknij">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p class="note">Prototyp: poprawki nie są zapisywane.</p>
+  <ul id="fixes-body"></ul>
+</div>
+
+<script src="data.js"></script>
+<script src="atlas.js"></script>
+</body>
+</html>
