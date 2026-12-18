@@ -10,6 +10,9 @@ showing themselves) doesn't hold with the similarity we can compute today.
 
 ## What was built
 
+Private artifact (only the owner can open it until it's shared):
+https://claude.ai/artifact/6pc18TudpWdhYpCrQwgTjR
+
 | | |
 |---|---|
 | Page | `index.html` (inline CSS + JS, ~930 lines; physics ~130 of them), `data.js`, `fonts/` (Inter + Source Serif 4 woff2 from the same `@fontsource-variable` packages the frontend bundles, Latin + Latin Extended, OFL licences included) |
