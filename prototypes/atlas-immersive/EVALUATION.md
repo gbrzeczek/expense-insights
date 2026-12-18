@@ -16,8 +16,9 @@ decorative texture*. Fake data only.
 dashboard. But with this data it delights more than it informs, and its best idea depends on
 embeddings I wasn't allowed to run here.
 
-Private artifact (only the owner can open it until it's shared): see the link in the session
-report.
+Private artifact (only the owner can open it until it's shared):
+https://claude.ai/artifact/YMmTJJe8shiXZMnyZs6dzc. v1 stays at
+https://claude.ai/artifact/6pc18TudpWdhYpCrQwgTjR.
 
 ## Similarity: what was used, and why
 
