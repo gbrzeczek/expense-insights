@@ -12,7 +12,7 @@ showing themselves) doesn't hold with the similarity we can compute today.
 
 | | |
 |---|---|
-| Page | `index.html` (inline CSS + JS, ~850 lines; physics ~120 of them), `data.js`, `fonts/` (Inter + Source Serif 4 woff2 from the same `@fontsource-variable` packages the frontend bundles, Latin + Latin Extended, OFL licences included) |
+| Page | `index.html` (inline CSS + JS, ~930 lines; physics ~130 of them), `data.js`, `fonts/` (Inter + Source Serif 4 woff2 from the same `@fontsource-variable` packages the frontend bundles, Latin + Latin Extended, OFL licences included) |
 | Data | `build_data.py` reads `test-data/fake_ing_history.csv` + labels, keeps the last 12 months (29.10.2025 – 28.10.2026) of spending, excludes own transfers, investments and income categories, groups rows by a Python port of `MerchantNormalizer.ForCounterparty` (plus the BLIK shop-domain hint). 38 merchants, 14 categories, 64 528,82 zł. Amounts are integer grosze; all sums, shares and averages are computed in JS. |
 | Seeded mistakes | Orlen is put in *Spożywcze* (label: *Transport*) and Doci in *Subskrypcje* (label: *Zdrowie*). |
 | Similarity | **Character trigrams** (pg_trgm style: words padded with two spaces in front and one behind, Jaccard on the trigram sets) on the merchant keys, blended `0.55 × trigram + 0.45 × same category`. The embedding model couldn't be used: there is no .NET SDK in this environment and `huggingface.co` is blocked by the network policy, so neither the Eval tool nor the embedder could run. |
