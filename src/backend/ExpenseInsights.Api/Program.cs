@@ -10,6 +10,11 @@ using ExpenseInsights.Infrastructure;
 using ExpenseInsights.Infrastructure.Classification;
 using ExpenseInsights.Infrastructure.Persistence;
 
+if (args is [HealthProbe.Command])
+{
+    return await HealthProbe.RunAsync();
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
@@ -68,3 +73,4 @@ app.MapFallbackToFile("index.html", new StaticFileOptions
 });
 
 await app.RunAsync();
+return 0;

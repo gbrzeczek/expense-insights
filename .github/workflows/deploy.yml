@@ -1,140 +1,33 @@
 name: Deploy
 
-# Build the app image, push it to GHCR tagged with the commit, then deploy it to the home
-# server over SSH, reaching it through Tailscale. Shared TLS/Caddy lives in gbrzeczek/homelab.
-# Setup: deploy/README.md.
+# Builds the image (ghcr.io/gbrzeczek/expense-insights:<commit>) and deploys deploy/ to the home
+# server with the shared workflows in gbrzeczek/homelab-actions. No deploy credentials here; the
+# app's settings live in the GitHub environment `production`. Setup: deploy/README.md.
 #
-# CI calls this after its jobs pass on a push to main, like sheetsolver deploys on push: only
-# people who can push to main can start it. Never trigger it from workflow_run or
-# pull_request_target: those run a fork's code with this repository's secrets.
+# CI calls this after its jobs pass on a push to main; run it by hand to redeploy main. Never
+# trigger it from workflow_run or pull_request_target: those run a fork's code with this
+# repository's secrets.
 
 on:
   workflow_call:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-env:
-  COMMIT: ${{ github.sha }}
-  APP_IMAGE: ghcr.io/gbrzeczek/expense-insights
+permissions: {}
 
 jobs:
-  images:
-    name: Build and push image
+  build:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      # The default cache scope is shared with CI's image job, so this is mostly cache hits.
-      - name: App image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          tags: ${{ env.APP_IMAGE }}:${{ env.COMMIT }},${{ env.APP_IMAGE }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+    uses: gbrzeczek/homelab-actions/.github/workflows/build.yml@v1
+    permissions: { contents: read, packages: write }
 
-  # Skipped until the repository variable DEPLOY_ENABLED is `true` (a job-level `if` sees
-  # repository variables, not the environment's). Everything else comes from the `production`
-  # environment. Anything personal or that names the tailnet is a secret there, not a variable:
-  # variables are printed in the job log, which is public.
   deploy:
-    name: Deploy to the home server
-    needs: images
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    environment: production
-    permissions:
-      contents: read
-      packages: read
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: tailscale/github-action@v4
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-          ping: ${{ secrets.DEPLOY_HOST }}
-
-      - name: Set up SSH
-        env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-      # deploy/.env is written here from the environment's secrets and variables; the server
-      # keeps only this generated copy. Single-quoted, so Compose reads the values literally.
-      - name: Bundle deploy files and settings
-        env:
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          AUTH_OWNER_EMAIL: ${{ secrets.AUTH_OWNER_EMAIL }}
-          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          APP_HOST: ${{ vars.APP_HOST }}
-          BACKUP_DIR: ${{ vars.BACKUP_DIR || '/var/backups/expense-insights' }}
-          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
-          RCLONE_REMOTE: ${{ vars.RCLONE_REMOTE }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          BACKUP_PING_URL: ${{ secrets.BACKUP_PING_URL }}
-          HEALTH_PING_URL: ${{ secrets.HEALTH_PING_URL }}
-          IMAGE_TAG: ${{ env.COMMIT }}
-          REGISTRY_USER: ${{ github.actor }}
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          required=(POSTGRES_PASSWORD AUTH_OWNER_EMAIL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET APP_HOST
-            AGE_RECIPIENT)
-          optional=(BACKUP_DIR RCLONE_REMOTE R2_ENDPOINT R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
-            BACKUP_PING_URL HEALTH_PING_URL IMAGE_TAG)
-          for name in "${required[@]}"; do
-            [[ -n "${!name}" ]] || { echo "::error::$name is not set in the production environment"; exit 1; }
-          done
-          umask 077
-          mkdir -p bundle
-          git archive HEAD deploy | tar -x -C bundle
-          for name in "${required[@]}" "${optional[@]}"; do
-            value="${!name}"
-            if [[ "$value" == *$'\n'* || "$value" == *"'"* ]]; then
-              echo "::error::$name contains a newline or a single quote"
-              exit 1
-            fi
-            printf "%s='%s'\n" "$name" "$value"
-          done > bundle/deploy/.env
-          printf '%s:%s' "$REGISTRY_USER" "$REGISTRY_TOKEN" > bundle/registry-auth
-
-      # The key is the server's shared deploy key (a plain shell), so the job brings this commit's
-      # ci-deploy.sh along instead of relying on a copy already on the server.
-      - name: Deploy
-        env:
-          TARGET: ${{ vars.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
-          DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/opt/apps/expense-insights' }}
-        run: |
-          ssh_() { ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$TARGET" "$@"; }
-          ssh_ "mkdir -p '$DEPLOY_DIR'"
-          scp -i ~/.ssh/id_deploy -o BatchMode=yes bundle/deploy/scripts/ci-deploy.sh "$TARGET:$DEPLOY_DIR/.ci-deploy.sh"
-          tar -czf - -C bundle deploy registry-auth |
-            ssh_ "DEPLOY_ROOT='$DEPLOY_DIR' bash '$DEPLOY_DIR/.ci-deploy.sh' deploy $COMMIT"
-
-      - name: Clean up
-        if: always()
-        run: rm -rf bundle ~/.ssh/id_deploy
+    needs: build
+    uses: gbrzeczek/homelab-actions/.github/workflows/deploy.yml@v1
+    permissions: { contents: read, packages: read, id-token: write }
+    # A reusable workflow sees the environment's secrets only if its caller passes them on.
+    secrets: inherit
+    with:
+      # The Compose project and /opt/apps/<app>. It must stay `expense-insights-prod`: the database
+      # volume is expense-insights-prod_pgdata, and another name would start with an empty one.
+      app: expense-insights-prod
+      compose-file: docker-compose.prod.yml
