@@ -1,0 +1,15 @@
+# homelab-actions hook: runs on the server after the images are pulled, before anything running
+# changes, from the new bundle's directory. A failure stops the deploy with nothing changed.
+set -euo pipefail
+
+# Shared with Caddy in gbrzeczek/homelab.
+if ! docker network inspect tailnet-proxy >/dev/null 2>&1; then
+  echo "creating shared Docker network tailnet-proxy"
+  docker network create tailnet-proxy >/dev/null
+fi
+
+# The API runs migrations on start, so back up first. No db container means a first deploy.
+if [[ -n "$(docker compose ps -q db)" ]]; then
+  echo "backing up before migrations"
+  bash scripts/backup.sh
+fi

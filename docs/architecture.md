@@ -121,8 +121,9 @@ so there is one origin and no CORS. The app is reachable only inside the tailnet
 the server's Tailscale address and terminates TLS for `expenses.gbrzeczek.dev`, a Cloudflare
 DNS-only record pointing at that address, with a Let's Encrypt certificate from the DNS-01
 challenge. No open ports, nothing on the LAN. Nightly `pg_dump`, `age`-encrypted, kept locally and
-copied to Cloudflare R2. Merges to `main` deploy themselves: GitHub Actions builds the images, pushes
-them to GHCR and deploys over SSH through Tailscale, with settings from a GitHub environment.
+copied to Cloudflare R2. Merges to `main` deploy themselves through the shared workflows in
+`gbrzeczek/homelab-actions` (D40): the image goes to GHCR and the deploy to the server over Tailscale
+SSH, with settings from a GitHub environment.
 Setup, backups, restore and monitoring: `deploy/README.md`.
 
 ## Decision log
@@ -168,3 +169,4 @@ Setup, backups, restore and monitoring: `deploy/README.md`.
 | D37 | The last answer of every API read is kept on the device (Cache Storage, `offlineCacheInterceptor`), network first, served when the server can't be reached or a read takes over 8 s; cleared on sign-out and account deletion; writes stay online-only (plan 10) | The app is tailnet-only (D23), so "offline" includes "Tailscale is off"; the installed app opened to a blank page. An interceptor we own is easy to clear, unlike `ngsw` data groups. Bank-derived data at rest on the user's own phone, which already shows the same data |
 | D38 | The service worker is `public/sw.js`: a share-target handler in front of `importScripts('ngsw-worker.js')`, nothing else | `ngsw` takes no custom fetch handlers; sharing the ING CSV from Android's share sheet is the fastest import path |
 | D39 | Native-feel interactions (bottom sheet, top bar, pull to refresh, iOS swipe back, view transitions, press feedback, haptics) are our own small components, no component library or gesture dependency; the overview's month chart shows the latest 24 months whichever month is selected (amends plan 06's six months ending at the selected one; D31 unchanged: still CSS bars) | Each is tens to a couple of hundred lines; the initial bundle grew by ~8 kB over the wire. A window that moves with the selection made the bars jump under the finger |
+| D40 | Deploys use the shared workflows in `gbrzeczek/homelab-actions` (replaces D30's own SSH deploy and D36's `DEPLOY_ENABLED`; the CI gate stays). The app name there is `expense-insights-prod`, not the repository's name | No deploy key or Tailscale secret in this repository, health-gated with automatic rollback, the same for every app on the server. The app name is the Compose project, and the database volume is `expense-insights-prod_pgdata` |

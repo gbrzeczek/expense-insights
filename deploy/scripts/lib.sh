@@ -2,8 +2,6 @@
 # shellcheck shell=bash
 
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck disable=SC2034 # used by the scripts that source this file
-REPO_DIR="$(cd "$DEPLOY_DIR/.." && pwd)"
 ENV_FILE="${ENV_FILE:-$DEPLOY_DIR/.env}"
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
@@ -12,7 +10,7 @@ die() {
   exit 1
 }
 
-# Prints a value from deploy/.env, unless the variable is already set in the environment.
+# Prints a value from the deployed .env, unless the variable is already set in the environment.
 # The file is read, not sourced, so passwords with shell characters stay inert.
 env_value() {
   local name="$1" default="${2-}"
@@ -31,7 +29,7 @@ env_value() {
 require_value() {
   local value
   value="$(env_value "$1")"
-  [[ -n "$value" ]] || die "$1 is not set (deploy/.env)"
+  [[ -n "$value" ]] || die "$1 is not set ($ENV_FILE)"
   printf '%s' "$value"
 }
 
@@ -46,7 +44,7 @@ ping_url() {
   curl -fsS -m 10 --retry 3 -o /dev/null "${url}${suffix}" || log "warning: monitoring ping failed"
 }
 
-# Defines the rclone remote `r2` from deploy/.env, so no rclone.conf is needed. Without
+# Defines the rclone remote `r2` from the deployed .env, so no rclone.conf is needed. Without
 # R2_ACCESS_KEY_ID, rclone falls back to its own config file.
 export_r2_remote() {
   local key

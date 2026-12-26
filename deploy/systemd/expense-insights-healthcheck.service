@@ -6,4 +6,4 @@ After=network-online.target
 [Service]
 Type=oneshot
 User=@USER@
-ExecStart=@REPO_DIR@/deploy/scripts/healthcheck.sh
+ExecStart=@DEPLOY_DIR@/scripts/healthcheck.sh

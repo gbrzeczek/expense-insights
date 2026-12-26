@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Disaster recovery: replaces the production database with a backup. Stops the API meanwhile.
 #
-#   deploy/scripts/restore.sh <backup.dump.age> <age identity file>
+#   scripts/restore.sh <backup.dump.age> <age identity file>
 #
 # For a drill that leaves production alone, use restore-drill.sh instead.
 set -euo pipefail

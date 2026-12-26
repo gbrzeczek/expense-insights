@@ -44,32 +44,38 @@ needed; tighten with Tailscale ACLs if the tailnet grows).
 
 Every merge to `main` that passes CI deploys itself: on a push to `main`, CI's last job (`release`)
 calls `.github/workflows/deploy.yml` once every other job has passed. Pull requests, a fork's
-included, never reach it (D36):
+included, never reach it (D36). The work is done by the shared workflows in
+[gbrzeczek/homelab-actions](https://github.com/gbrzeczek/homelab-actions) (D40); its README has the
+details:
 
 1. **Image.** GitHub's runners build the app image and push it to the GitHub Container Registry,
-   tagged with the commit (`ghcr.io/gbrzeczek/expense-insights:<sha>`). Shared Caddy TLS edge
-   lives in `gbrzeczek/homelab` (`/opt/apps/homelab`), and this stack's `api` attaches to the
-   shared external Docker network `tailnet-proxy` under alias `expense-insights-api`.
-   The package is private, whatever the repository's visibility (set separately per package).
-2. **Tailscale.** The deploy job joins the tailnet for its duration as `tag:ci`, through a
-   Tailscale OAuth client, and may reach only the server's SSH port.
-3. **Settings.** It writes `deploy/.env` from the GitHub environment `production` (secrets and
-   variables, see step 8), so GitHub is where settings are edited and the server only holds the
+   tagged with the commit (`ghcr.io/gbrzeczek/expense-insights:<sha>`). The package is private,
+   whatever the repository's visibility (set separately per package).
+2. **Tailscale.** The deploy job joins the tailnet for its duration as `tag:ci`, using GitHub's OIDC
+   token, and logs in to the server as `deploy` through Tailscale SSH. This repository stores no
+   deploy credentials.
+3. **Settings.** Every variable and secret of the GitHub environment `production` (step 7) goes
+   into a generated `.env`, so GitHub is where settings are edited and the server only holds the
    generated copy.
-4. **SSH.** It sends `deploy/` (compose file, scripts, systemd units, the new `.env`) and the job's
-   short-lived registry token to the server, together with this commit's
-   `deploy/scripts/ci-deploy.sh`. That script swaps the new `deploy/` in (keeping the
-   old one as `deploy.previous`) and runs `deploy/scripts/deploy.sh`: pull the new images, back up
-   (the API runs migrations on start), start, wait for `/health`. A failed health check fails
-   the job.
+4. **On the server.** It pulls the image, runs `hooks/pre-up` (a [backup](#backups), because the API
+   runs migrations on start; if it fails, nothing changes), moves
+   `/opt/apps/expense-insights-prod/current/` to `previous/`, unpacks `deploy/` and the `.env` as the
+   new `current/`, and runs `docker compose up --wait`. If the containers aren't healthy within 3
+   minutes it starts `previous/` again and the job fails.
 
-The server never builds anything and needs no access to GitHub. The deploy job is skipped until
-the repository variable `DEPLOY_ENABLED` is `true`, so the images build before the server is ready.
+The shared Caddy TLS edge lives in `gbrzeczek/homelab` (`/opt/apps/homelab`); this stack's `api`
+attaches to the external Docker network `tailnet-proxy` under the alias `expense-insights-api`.
+
+The Compose project, and so the directory, is **`expense-insights-prod`**. Don't rename it: the
+database volume is `expense-insights-prod_pgdata`, and another project name would start with an empty
+database.
+
+The server never builds anything and needs no access to GitHub.
 
 ## Production setup (once)
 
 Server commands run as an admin user with `sudo`, unless they say `sudo -u deploy`. The app lives
-in `/opt/apps/expense-insights`, owned by a `deploy` user (the same one sheetsolver uses is fine).
+in `/opt/apps/expense-insights-prod`, owned by the server's shared `deploy` user.
 
 ### 1. Server: packages, user, directories
 
@@ -77,17 +83,17 @@ in `/opt/apps/expense-insights`, owned by a `deploy` user (the same one sheetsol
 sudo apt install curl age rclone
 id deploy || sudo adduser --disabled-password --gecos '' deploy
 sudo usermod -aG docker deploy
-sudo install -d -o deploy -m 750 /opt/apps/expense-insights
+sudo install -d -o deploy -m 750 /opt/apps/expense-insights-prod
 sudo install -d -o deploy -m 700 /var/backups/expense-insights
 ```
 
 Docker Engine with the Compose plugin and Tailscale are assumed to be there already. Nothing
-else has to be copied by hand: the first deploy brings `deploy/` along.
+else has to be copied by hand: the first deploy brings the files along.
 
 ### 2. The Tailscale address, and binding to it at boot
 
 ```bash
-tailscale ip -4                       # e.g. 100.101.102.103 → the TAILSCALE_IP variable
+tailscale ip -4                       # e.g. 100.101.102.103 → TAILSCALE_IP in gbrzeczek/homelab
 ```
 
 Docker binds the published ports when the containers start. At boot Docker can start before
@@ -112,7 +118,8 @@ In the Cloudflare dashboard for `gbrzeczek.dev`:
    tailnet address.
 2. **My Profile → API Tokens → Create Token → Edit zone DNS** template: permission
    `Zone · DNS · Edit`, zone resources `Include · Specific zone · gbrzeczek.dev`. It can change DNS
-   records of this one zone and nothing else. → secret `CLOUDFLARE_API_TOKEN`.
+   records of this one zone and nothing else. → secret `CLOUDFLARE_API_TOKEN` in `gbrzeczek/homelab`
+   (Caddy lives there), not in this repository.
 
 Some routers block DNS answers that point at private ranges ("DNS rebinding protection"). Phones
 on the Tailscale app use Tailscale's resolver, so this usually doesn't matter; if the name doesn't
@@ -143,40 +150,12 @@ recovery.
 1. **R2 → Create bucket:** `expense-insights-backups`, location automatic. Leave public access off.
 2. **R2 → Manage API tokens → Create API token:** permission **Object Read & Write**, applied to
    **this bucket only**. → secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; the S3 endpoint
-   (`https://<account id>.r2.cloudflarestorage.com`) → variable `R2_ENDPOINT`.
+   (`https://<account id>.r2.cloudflarestorage.com`) → secret `R2_ENDPOINT`.
 
-No `rclone config` is needed: the scripts define the `r2` remote from `deploy/.env`
-(`deploy/scripts/r2.sh` runs rclone with it by hand). The backups stay well inside R2's free 10 GB.
+No `rclone config` is needed: the scripts define the `r2` remote from the deployed `.env`
+(`scripts/r2.sh` runs rclone with it by hand). The backups stay well inside R2's free 10 GB.
 
-### 7. Deploy key and Tailscale access for the job
-
-**SSH key.** Reuse the server's shared deploy key, the one sheetsolver's workflow uses: its
-private half → secret `DEPLOY_SSH_KEY`. It is a plain shell as `deploy`, which is in the `docker`
-group and so effectively root on the server; a leak of this secret (or sheetsolver's) gives the
-whole server. That is accepted because SSH is reachable only from the tailnet, and only `tag:ci`
-may reach port 22. If the key is ever rotated, update the secret in every repository that uses it.
-
-**Host key**, from a machine in the tailnet: `ssh-keyscan <name>` → secret `DEPLOY_KNOWN_HOSTS`,
-so the job knows it talks to the real server. SSH looks the server up by the exact name it
-connects to, so `<name>` must be the same string as the `DEPLOY_HOST` secret (step 8), e.g.
-`debianhome.<tailnet>.ts.net` as in sheetsolver; otherwise the job fails with
-`Host key verification failed`.
-
-**Tailscale.** Reuse sheetsolver's setup: the `tag:ci` tag, its OAuth client (copy the id and
-secret into this repository's secrets), and an access rule letting `tag:ci` reach only port 22 on
-the server:
-
-```json
-"tagOwners": { "tag:ci": ["autogroup:admin"] },
-"grants": [
-  { "src": ["tag:ci"], "dst": ["debianhome"], "ip": ["tcp:22"] }
-]
-```
-
-(Use the server's tag instead of its name if it has one.) Runners join as ephemeral nodes and
-disappear after the job. Port 22 only: the job never needs the app itself.
-
-### 8. GitHub: the `production` environment
+### 7. GitHub: the `production` environment
 
 Repository → **Settings → Environments → New environment** `production`. Under **Deployment
 branches and tags**, choose *Selected branches* and add `main`, so only workflows on `main` can
@@ -184,18 +163,12 @@ read these values. Then add:
 
 | Kind | Name | Value |
 |---|---|---|
-| Secret | `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | Tailscale OAuth client (step 7) |
-| Secret | `DEPLOY_SSH_KEY` | The shared deploy key's private half, whole (step 7) |
-| Secret | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan <DEPLOY_HOST>` (step 7) |
 | Secret | `POSTGRES_PASSWORD` | `openssl rand -base64 32 \| tr -d '/+='`. Set once: the database keeps it |
 | Secret | `GOOGLE_CLIENT_SECRET` | Google OAuth client |
 | Secret | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Step 6 |
 | Secret | `R2_ENDPOINT` | Step 6 (it holds the Cloudflare account id) |
 | Secret | `BACKUP_PING_URL`, `HEALTH_PING_URL` | healthchecks.io ping URLs (optional, see *Monitoring*) |
-| Secret | `DEPLOY_HOST` | The server's MagicDNS name, e.g. `debianhome.<tailnet>.ts.net`, the name `DEPLOY_KNOWN_HOSTS` was scanned with |
 | Secret | `AUTH_OWNER_EMAIL` | Your Google address |
-| Variable | `DEPLOY_USER` | `deploy` |
-| Variable | `DEPLOY_DIR` | Optional; default `/opt/apps/expense-insights` |
 | Variable | `GOOGLE_CLIENT_ID` | Google OAuth client id (public) |
 | Variable | `APP_HOST` | `expenses.gbrzeczek.dev` (used by `healthcheck.sh`) |
 | Variable | `AGE_RECIPIENT` | The `age1…` public key (step 5) |
@@ -204,28 +177,35 @@ read these values. Then add:
 
 *(Caddy settings — `TAILSCALE_IP`, `ACME_EMAIL`, and `CLOUDFLARE_API_TOKEN` — live in `gbrzeczek/homelab`.)*
 
-Variables are printed in the job log, which anyone can read in a public repository; secrets are
-masked. So anything personal or naming the tailnet is a secret, even when it isn't a credential.
-Values must not contain a single quote or a line break (the job refuses them). Finally, a
-**repository** variable (Settings → Secrets and variables → Actions → Variables), because the
-job's `if` is decided before the environment is loaded: `DEPLOY_ENABLED` = `true` turns deploys on.
+Every variable and secret in this environment ends up in the server's `.env`, except names starting
+with `DEPLOY_`, `TS_`, `ACTIONS_` or `HOMELAB_`, so keep only what the app uses here. Variables are
+printed in the job log, which anyone can read in a public repository; secrets are masked. So anything
+personal or naming the tailnet is a secret, even when it isn't a credential. Values must be a single
+line without a single quote (the job refuses them otherwise).
 
-### 9. First deploy, timers, first backup
+`.github/workflows/deploy.yml` passes the secrets on with `secrets: inherit`; without it the shared
+workflow would see none of them. Deploy access itself (the tailnet policy that lets the shared
+workflow in) is set up once for all apps: `docs/tailscale.md` in `gbrzeczek/homelab`.
+
+### 8. First deploy, timers, first backup
 
 **Actions → Deploy → Run workflow** on `main` (or merge something). Then on the server:
 
 ```bash
 sudo -u deploy docker compose -f /opt/apps/homelab/deploy/docker-compose.prod.yml logs caddy | grep -i certificate
 curl -fsS https://expenses.gbrzeczek.dev/health                          # Healthy
-sudo /opt/apps/expense-insights/deploy/systemd/install.sh deploy              # nightly backup + uptime timers
-sudo -u deploy /opt/apps/expense-insights/deploy/scripts/backup.sh            # first backup now
+sudo /opt/apps/expense-insights-prod/current/systemd/install.sh deploy        # nightly backup + uptime timers
+sudo systemctl start expense-insights-backup                             # first backup now, the way the timer runs it
+journalctl -u expense-insights-backup -n 20 --no-pager
+systemctl list-timers 'expense-insights-*'                               # both must be listed
 ```
 
 The API migrates the database on start. The owner (`AUTH_OWNER_EMAIL`) signs in with Google and
-invites the others from the app. Re-run `install.sh` only if a deploy changes the units in
+invites the others from the app. Deploys don't install the timers: without `install.sh` the only
+backups are the ones taken before each deploy. Re-run it only if a deploy changes the units in
 `deploy/systemd/`.
 
-### 10. Phones and invited people
+### 9. Phones and invited people
 
 - **You:** install Tailscale on the phone and sign in to your tailnet. Open
   `https://expenses.gbrzeczek.dev`, sign in with Google, then install the app (Android Chrome: menu
@@ -241,26 +221,27 @@ invites the others from the app. Re-run `install.sh` only if a deploy changes th
 - **Normally:** merge to `main`. CI runs, then *Deploy*. While the API restarts, Caddy holds
   requests for up to 30 seconds instead of failing them.
 - **Again, e.g. after changing a secret:** Actions → Deploy → *Run workflow* (deploys `main`).
-- **Roll back:** open an older successful *CI* run on `main` → *Re-run all jobs*; it tests and
-  deploys that run's commit, whose images are still in GHCR. A rollback doesn't undo database migrations; if the
-  newer version migrated the schema, restore the backup taken before it (see *Disaster recovery*).
-- **By hand on the server**, e.g. with GitHub down: images already pulled are reused, a new tag
-  needs a `docker login ghcr.io` with a token that can read packages first.
+- **Roll back:** a deploy that doesn't become healthy rolls itself back. To go back by hand, open an
+  older successful *CI* run on `main` → *Re-run all jobs* (it tests and deploys that run's commit; a
+  run from before D40 uses the retired deploy and fails), or on the server swap in the deploy before:
 
   ```bash
-  sudo -u deploy /opt/apps/expense-insights/deploy/scripts/deploy.sh        # --no-backup to skip the backup
+  sudo -iu deploy
+  cd /opt/apps/expense-insights-prod && mv current x && mv previous current && mv x previous
+  docker compose -p expense-insights-prod --project-directory current -f current/docker-compose.prod.yml up -d --wait
   ```
 
-- **From source**, without GHCR: in a checkout with a `deploy/.env`,
-  `docker compose -f deploy/docker-compose.prod.yml up -d --build` (tags the images `local`).
+  No rollback, automatic or by hand, undoes database migrations. If the newer version migrated the
+  schema and the older one can't run on it, restore the backup taken before the deploy (see
+  *Disaster recovery*).
 
 ## Secrets: where they live
 
 | Where | What | Role |
 |---|---|---|
-| GitHub environment `production` | Everything in step 8 | Where you edit settings; write-only, can't be read back |
-| Password manager | All of step 8 except the deploy key, plus the `age` private key | The master copy, for rebuilding everything |
-| Server, `/opt/apps/expense-insights/deploy/.env` (mode 600) | Generated by each deploy | Runtime copy; overwritten on every deploy |
+| GitHub environment `production` | Everything in step 7 | Where you edit settings; write-only, can't be read back |
+| Password manager | All of step 7, plus the `age` private key | The master copy, for rebuilding everything |
+| Server, `/opt/apps/expense-insights-prod/current/.env` (mode 600; the deploy before in `previous/`) | Generated by each deploy | Runtime copy; overwritten on every deploy |
 | Nowhere near the server or GitHub | The `age` private key | Only for restores, briefly in `/dev/shm` |
 
 To change or rotate a value: change it where it was issued (Google, Cloudflare, R2, healthchecks.io),
@@ -275,7 +256,7 @@ and CI builds and tests without secrets.
 ## Backups
 
 `scripts/backup.sh`, run nightly at about 03:15 by `expense-insights-backup.timer` (and after boot
-if the server was off then):
+if the server was off then) and before every deploy by `hooks/pre-up`:
 
 1. `pg_dump --format=custom` inside the db container, piped straight into `age` with the public
    key. The plaintext never touches the disk.
@@ -286,7 +267,7 @@ if the server was off then):
    wiped local disk can't delete the off-site files.
 5. On success it pings `BACKUP_PING_URL`, on failure `BACKUP_PING_URL/fail`.
 
-Run it by hand with `sudo -u deploy /opt/apps/expense-insights/deploy/scripts/backup.sh`; see past runs
+Run it by hand with `sudo -u deploy /opt/apps/expense-insights-prod/current/scripts/backup.sh`; see past runs
 with `journalctl -u expense-insights-backup`.
 
 What the dump contains: every table, including the Data Protection keys, so sessions survive a
@@ -301,13 +282,13 @@ not touched. Do it once now, and again after anything changes in the backup chai
 
 ```bash
 sudo -iu deploy
-cd /opt/apps/expense-insights
-deploy/scripts/backup.sh                                   # fresh, so live and backup match
+cd /opt/apps/expense-insights-prod/current
+scripts/backup.sh                                   # fresh, so live and backup match
 # Off-site copy, to prove R2 and the key work, not just the local file:
-deploy/scripts/r2.sh copy "r2:expense-insights-backups/daily/expense-insights-$(date +%F).dump.age" /tmp/drill/
+scripts/r2.sh copy "r2:expense-insights-backups/daily/expense-insights-$(date +%F).dump.age" /tmp/drill/
 # The private key, only for the drill, in memory:
 install -m 600 /dev/null /dev/shm/backup.key && nano /dev/shm/backup.key   # paste the key
-deploy/scripts/restore-drill.sh /tmp/drill/expense-insights-$(date +%F).dump.age /dev/shm/backup.key
+scripts/restore-drill.sh /tmp/drill/expense-insights-$(date +%F).dump.age /dev/shm/backup.key
 rm -f /dev/shm/backup.key /tmp/drill/*.dump.age
 ```
 
@@ -323,14 +304,15 @@ Drill log:
 
 ## Disaster recovery
 
-New or rebuilt server: steps 1, 2 and 7 of the setup on the new machine (update `TAILSCALE_IP`,
-`DEPLOY_KNOWN_HOSTS` and the DNS record if they changed), run *Deploy* (it starts with an empty
-database), then restore over it as `deploy` in `/opt/apps/expense-insights`:
+New or rebuilt server: steps 1 and 2 of the setup on the new machine, and Tailscale and Caddy from
+`gbrzeczek/homelab` (with the DNS record, if the address changed); run *Deploy* (it starts with an
+empty database), restore over it as `deploy` in `/opt/apps/expense-insights-prod/current`, then
+install the timers (step 8):
 
 ```bash
-deploy/scripts/r2.sh copy r2:expense-insights-backups/daily/<newest file> /tmp/restore/
+scripts/r2.sh copy r2:expense-insights-backups/daily/<newest file> /tmp/restore/
 install -m 600 /dev/null /dev/shm/backup.key && nano /dev/shm/backup.key
-deploy/scripts/restore.sh /tmp/restore/<newest file> /dev/shm/backup.key   # asks you to type "restore"
+scripts/restore.sh /tmp/restore/<newest file> /dev/shm/backup.key   # asks you to type "restore"
 rm -f /dev/shm/backup.key
 ```
 
@@ -340,7 +322,8 @@ server to roll back to a backup.
 
 ## Monitoring and logs
 
-- `/health` checks the API and its database connection. `expense-insights-healthcheck.timer`
+- `/health` checks the API and its database connection. The `api` container's healthcheck requests it
+  too (`dotnet ExpenseInsights.Api.dll healthcheck`, since the image has no shell or curl). `expense-insights-healthcheck.timer`
   requests `https://expenses.gbrzeczek.dev/health` every 5 minutes, through Caddy, so the
   certificate is checked too.
 - Alerts come from a dead man's switch: create two free checks at <https://healthchecks.io>
@@ -348,7 +331,7 @@ server to roll back to a backup.
   day, grace 2 h) and put their ping URLs in `HEALTH_PING_URL` and `BACKUP_PING_URL`. If the
   server is off or the backup fails, the pings stop and healthchecks.io emails you. An external
   checker couldn't reach a tailnet-only address anyway, so the server reports out instead.
-- Logs: `docker compose -f deploy/docker-compose.prod.yml logs api` (JSON). Docker rotates them
+- Logs, in `/opt/apps/expense-insights-prod/current`: `docker compose -f docker-compose.prod.yml logs api` (JSON). Docker rotates them
   (`json-file`, 3 × 10 MB per container). Timer runs: `journalctl -u 'expense-insights-*'`.
 - The homelab monitor (`gbrzeczek/homelab`, `https://monitor.gbrzeczek.dev`) shows the same logs
   under `~/logs`, and every request's status under `~/traffic` from Caddy's access log (query
@@ -356,16 +339,15 @@ server to roll back to a backup.
   answered on purpose (e.g. a rejected XSRF token, now also logged as a warning), a 502 from
   Caddy, or nothing at all when it never reached the server. The import page shows the status and
   problem code of any failure it has no words for.
-- Memory limits: db 512 MB, api 512 MB, caddy 128 MB. Locally the idle stack used about 160 MB
+- Memory limits: db 512 MB, api 1 GB. Locally the idle stack used about 160 MB
   (api 92, db 58, caddy 11) after importing the fake data.
 
 ## What the owner still has to do on the server
 
 These can't be done from a development machine:
 
-- [ ] Steps 1–10 above: server user and directories, DNS, Cloudflare token, Google redirect URI,
-      `age` key, R2 bucket, deploy key and Tailscale rule, the `production` environment, a first
-      deploy.
+- [ ] Steps 1–9 above: server user and directories, DNS, Google redirect URI, `age` key, R2 bucket,
+      the `production` environment, a first deploy, **the timers**.
 - [ ] The restore drill once on `debianhome` from an R2 copy; add a row to the drill log.
 - [ ] Sign in from a phone **on mobile data** (Wi-Fi off, Tailscale on) and install the PWA.
 - [ ] Check that the app isn't reachable off the tailnet: with Tailscale off on the phone,
@@ -423,7 +405,7 @@ use the dev login there.
 
 For the dev stack, put the three values in `deploy/.env` (git-ignored, see `.env.example`). In
 production they come from the GitHub environment `production`, and the Deploy workflow writes them
-to the server's `deploy/.env` (see *Production setup*, step 8). In production Caddy terminates TLS, and
+to the server's `.env` (see *Production setup*, step 7). In production Caddy terminates TLS, and
 `docker-compose.prod.yml` sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so the API trusts its
 `X-Forwarded-Proto` and builds an `https` redirect URI (the API port is reachable only from Caddy
 and from the server's loopback). Outside Development the session and antiforgery cookies are

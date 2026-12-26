@@ -1,13 +1,11 @@
 # Production stack on the home server: db + api, routed through the shared Caddy edge in
 # gbrzeczek/homelab over the external `tailnet-proxy` Docker network (reachable only via Tailscale).
-# See deploy/README.md. Values come from deploy/.env, which the Deploy workflow writes from the
-# GitHub environment `production` (variables listed in deploy/.env.prod.example).
+# See deploy/README.md. The Deploy workflow (gbrzeczek/homelab-actions) ships deploy/ to
+# /opt/apps/expense-insights-prod/current/ with a .env generated from the GitHub environment
+# `production` (listed in .env.prod.example), runs hooks/pre-up, then `docker compose up --wait`.
 #
-# The Deploy workflow builds the image, pushes it to GHCR tagged with the commit, and runs
-# deploy/scripts/deploy.sh on the server, which pulls it. `build:` stays for building from a
-# checkout instead (IMAGE_TAG unset → `local`):
-#
-#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+# The project name is also the workflow's `app` input. Never change it: the database volume is
+# expense-insights-prod_pgdata.
 name: expense-insights-prod
 
 x-logging: &logging
@@ -20,11 +18,13 @@ services:
   db:
     # Postgres with pgvector preinstalled, so plan 07 needs no image change.
     image: pgvector/pgvector:pg18
+    # The deploy pulls every image; without this, a moved pg18 tag would restart the database.
+    pull_policy: missing
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-expense_insights}
       POSTGRES_USER: ${POSTGRES_USER:-expense_insights}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the production environment}
     # No published port: backups run pg_dump inside the container.
     volumes:
       - pgdata:/var/lib/postgresql
@@ -37,10 +37,7 @@ services:
     logging: *logging
 
   api:
-    build:
-      context: ..
-      dockerfile: Dockerfile
-    image: ghcr.io/gbrzeczek/expense-insights:${IMAGE_TAG:-local}
+    image: ghcr.io/gbrzeczek/expense-insights:${IMAGE_TAG:?set by the deploy}
     restart: unless-stopped
     depends_on:
       db:
@@ -48,14 +45,14 @@ services:
     environment:
       ConnectionStrings__Default: >-
         Host=db;Port=5432;Database=${POSTGRES_DB:-expense_insights};Username=${POSTGRES_USER:-expense_insights};Password=${POSTGRES_PASSWORD}
-      Auth__OwnerEmail: ${AUTH_OWNER_EMAIL:?set AUTH_OWNER_EMAIL in deploy/.env}
-      Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in deploy/.env}
-      Auth__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in deploy/.env}
+      Auth__OwnerEmail: ${AUTH_OWNER_EMAIL:?set AUTH_OWNER_EMAIL in the production environment}
+      Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in the production environment}
+      Auth__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in the production environment}
       # Shared Caddy (gbrzeczek/homelab) terminates TLS; trust its X-Forwarded-Proto so redirect
       # URIs and cookies are https. Safe because the API port is only reachable from `tailnet-proxy`
       # and from the server's loopback.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
-    # Loopback only, for deploy.sh's health check and debugging on the server.
+    # Loopback only, for debugging on the server.
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     networks:
@@ -63,6 +60,14 @@ services:
       tailnet-proxy:
         aliases:
           - expense-insights-api
+    # The image is chiseled (no shell or curl), so the app probes its own /health. The deploy waits
+    # for this and rolls back if it fails.
+    healthcheck:
+      test: ["CMD", "dotnet", "/app/ExpenseInsights.Api.dll", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     # 1 GB, not 512 MB: the embedding model (plan 07) adds ~270 MB while it's loaded, during
     # classification only; it's unloaded after 2 minutes idle.
     mem_limit: 1g

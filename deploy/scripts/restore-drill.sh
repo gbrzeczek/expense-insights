@@ -2,8 +2,8 @@
 # Restore drill: restores a backup into a throwaway Postgres container and compares every table
 # (row count + checksum of all rows) with the live database. Production is not touched.
 #
-#   deploy/scripts/backup.sh                                     # fresh backup, so both match
-#   deploy/scripts/restore-drill.sh <backup.dump.age> <age identity file>
+#   scripts/backup.sh                                     # fresh backup, so both match
+#   scripts/restore-drill.sh <backup.dump.age> <age identity file>
 #
 # Exits non-zero if a table differs. Rows written after the backup show up as differences.
 set -euo pipefail

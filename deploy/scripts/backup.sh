@@ -2,11 +2,11 @@
 # Nightly backup: pg_dump (custom format) → age-encrypted → $BACKUP_DIR, then an off-site copy
 # with rclone. Keeps $KEEP_DAILY daily and $KEEP_MONTHLY monthly files, locally and off-site.
 #
-#   deploy/scripts/backup.sh            # run by expense-insights-backup.timer, or by hand
+#   scripts/backup.sh            # run by expense-insights-backup.timer, hooks/pre-up, or by hand
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
-backup_dir="$(require_value BACKUP_DIR)"
+backup_dir="$(env_value BACKUP_DIR /var/backups/expense-insights)"
 recipient="$(require_value AGE_RECIPIENT)"
 remote="$(env_value RCLONE_REMOTE)"
 keep_daily="$(env_value KEEP_DAILY 14)"

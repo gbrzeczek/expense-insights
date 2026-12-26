@@ -39,6 +39,7 @@ outside the home network, with backups that have actually been restored once.
       after CI passes on a push to `main` (D36), the Deploy workflow builds the images on GitHub, pushes them to
       GHCR, joins the tailnet as `tag:ci` and runs `deploy.sh` on the server over SSH with the
       server's shared deploy key (pull, backup before migrations, start, wait for `/health`).
+      Since replaced by the shared `gbrzeczek/homelab-actions` workflows (D40).
 - [x] Basic monitoring: the `/health` endpoint, plus an uptime check (e.g. Uptime Kuma or a
       Cloudflare health check). A 5-minute systemd timer checks `/health` through Caddy and pings
       a dead man's switch (healthchecks.io), as does the backup (D25).

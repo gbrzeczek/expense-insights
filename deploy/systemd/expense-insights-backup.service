@@ -7,4 +7,4 @@ Requires=docker.service
 [Service]
 Type=oneshot
 User=@USER@
-ExecStart=@REPO_DIR@/deploy/scripts/backup.sh
+ExecStart=@DEPLOY_DIR@/scripts/backup.sh
