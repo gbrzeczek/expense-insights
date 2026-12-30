@@ -28,6 +28,10 @@ services:
     # No published port: backups run pg_dump inside the container.
     volumes:
       - pgdata:/var/lib/postgresql
+    # Backed up nightly and before each deploy by homelab-backup (gbrzeczek/homelab,
+    # backup/README.md).
+    labels:
+      homelab.backup.postgres: ${POSTGRES_DB:-expense_insights}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
