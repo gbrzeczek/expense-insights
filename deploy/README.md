@@ -12,7 +12,7 @@ expenses.gbrzeczek.dev  ─ Cloudflare DNS, A record → 100.x.y.z, "DNS only" (
 ```
 
 - [How a deploy works](#how-a-deploy-works) · [Production setup](#production-setup-once) ·
-  [Deploying](#deploying) · [Secrets](#secrets-where-they-live) · [Backups](#backups) · [Restore drill](#restore-drill) · [Disaster recovery](#disaster-recovery) ·
+  [Deploying](#deploying) · [Secrets](#secrets-where-they-live) · [Backups](#backups) · [Restore](#restore) · [Disaster recovery](#disaster-recovery) ·
   [Monitoring and logs](#monitoring-and-logs) · [What the owner still has to do](#what-the-owner-still-has-to-do-on-the-server)
 - The dev stack (`docker-compose.yml`) is described in `AGENTS.md`; this file covers production
   (`docker-compose.prod.yml`, `scripts/`, `systemd/`) and sign-in.
@@ -34,7 +34,7 @@ The data is bank history, so nothing is published to the internet:
   public, and the proxied (orange-cloud) mode would send the traffic through Cloudflare. The
   tunnel already running for the other subdomain stays as it is; the two don't interact.
 - The trade-off: everyone who uses the app needs the Tailscale app, and the server must be shared
-  with them (see step 9).
+  with them (see step 7).
 
 Things to know: the hostname appears in public Certificate Transparency logs (it reveals that the
 name exists, nothing more); any device in the tailnet can reach the login page (sign-in is still
@@ -54,11 +54,11 @@ details:
 2. **Tailscale.** The deploy job joins the tailnet for its duration as `tag:ci`, using GitHub's OIDC
    token, and logs in to the server as `deploy` through Tailscale SSH. This repository stores no
    deploy credentials.
-3. **Settings.** Every variable and secret of the GitHub environment `production` (step 7) goes
+3. **Settings.** Every variable and secret of the GitHub environment `production` (step 5) goes
    into a generated `.env`, so GitHub is where settings are edited and the server only holds the
    generated copy.
-4. **On the server.** It pulls the image, runs `hooks/pre-up` (a [backup](#backups), because the API
-   runs migrations on start; if it fails, nothing changes), moves
+4. **On the server.** It pulls the image, makes a [backup](#backups), because the API runs
+   migrations on start (if it fails, nothing changes), runs `hooks/pre-up`, moves
    `/opt/apps/expense-insights-prod/current/` to `previous/`, unpacks `deploy/` and the `.env` as the
    new `current/`, and runs `docker compose up --wait`. If the containers aren't healthy within 3
    minutes it starts `previous/` again and the job fails.
@@ -80,11 +80,10 @@ in `/opt/apps/expense-insights-prod`, owned by the server's shared `deploy` user
 ### 1. Server: packages, user, directories
 
 ```bash
-sudo apt install curl age rclone
+sudo apt install curl
 id deploy || sudo adduser --disabled-password --gecos '' deploy
 sudo usermod -aG docker deploy
 sudo install -d -o deploy -m 750 /opt/apps/expense-insights-prod
-sudo install -d -o deploy -m 700 /var/backups/expense-insights
 ```
 
 Docker Engine with the Compose plugin and Tailscale are assumed to be there already. Nothing
@@ -131,31 +130,7 @@ In the Google Cloud client (see [Google Cloud OAuth client](#google-cloud-oauth-
 `https://expenses.gbrzeczek.dev/api/auth/callback/google` to **Authorized redirect URIs**. The
 same client serves development and production.
 
-### 5. An `age` key for the backups
-
-On your laptop, not the server:
-
-```bash
-age-keygen -o expense-insights-backup.key
-# Public key: age1...   → the AGE_RECIPIENT variable
-```
-
-Keep the private key file in your password manager and on one offline copy (a USB stick in a
-drawer). It never goes to the server or to GitHub, so a stolen server, a leaked bucket or a leaked
-GitHub secret doesn't expose the backups. Without it the backups can't be read; there is no
-recovery.
-
-### 6. Cloudflare R2 bucket
-
-1. **R2 → Create bucket:** `expense-insights-backups`, location automatic. Leave public access off.
-2. **R2 → Manage API tokens → Create API token:** permission **Object Read & Write**, applied to
-   **this bucket only**. → secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; the S3 endpoint
-   (`https://<account id>.r2.cloudflarestorage.com`) → secret `R2_ENDPOINT`.
-
-No `rclone config` is needed: the scripts define the `r2` remote from the deployed `.env`
-(`scripts/r2.sh` runs rclone with it by hand). The backups stay well inside R2's free 10 GB.
-
-### 7. GitHub: the `production` environment
+### 5. GitHub: the `production` environment
 
 Repository → **Settings → Environments → New environment** `production`. Under **Deployment
 branches and tags**, choose *Selected branches* and add `main`, so only workflows on `main` can
@@ -165,15 +140,10 @@ read these values. Then add:
 |---|---|---|
 | Secret | `POSTGRES_PASSWORD` | `openssl rand -base64 32 \| tr -d '/+='`. Set once: the database keeps it |
 | Secret | `GOOGLE_CLIENT_SECRET` | Google OAuth client |
-| Secret | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Step 6 |
-| Secret | `R2_ENDPOINT` | Step 6 (it holds the Cloudflare account id) |
-| Secret | `BACKUP_PING_URL`, `HEALTH_PING_URL` | healthchecks.io ping URLs (optional, see *Monitoring*) |
+| Secret | `HEALTH_PING_URL` | healthchecks.io ping URL (optional, see *Monitoring*) |
 | Secret | `AUTH_OWNER_EMAIL` | Your Google address |
 | Variable | `GOOGLE_CLIENT_ID` | Google OAuth client id (public) |
 | Variable | `APP_HOST` | `expenses.gbrzeczek.dev` (used by `healthcheck.sh`) |
-| Variable | `AGE_RECIPIENT` | The `age1…` public key (step 5) |
-| Variable | `RCLONE_REMOTE` | `r2:expense-insights-backups` |
-| Variable | `BACKUP_DIR` | Optional; default `/var/backups/expense-insights` |
 
 *(Caddy settings — `TAILSCALE_IP`, `ACME_EMAIL`, and `CLOUDFLARE_API_TOKEN` — live in `gbrzeczek/homelab`.)*
 
@@ -187,25 +157,24 @@ line without a single quote (the job refuses them otherwise).
 workflow would see none of them. Deploy access itself (the tailnet policy that lets the shared
 workflow in) is set up once for all apps: `docs/tailscale.md` in `gbrzeczek/homelab`.
 
-### 8. First deploy, timers, first backup
+### 6. First deploy, uptime timer, first backup
 
 **Actions → Deploy → Run workflow** on `main` (or merge something). Then on the server:
 
 ```bash
 sudo -u deploy docker compose -f /opt/apps/homelab/deploy/docker-compose.prod.yml logs caddy | grep -i certificate
 curl -fsS https://expenses.gbrzeczek.dev/health                          # Healthy
-sudo /opt/apps/expense-insights-prod/current/systemd/install.sh deploy        # nightly backup + uptime timers
-sudo systemctl start expense-insights-backup                             # first backup now, the way the timer runs it
-journalctl -u expense-insights-backup -n 20 --no-pager
-systemctl list-timers 'expense-insights-*'                               # both must be listed
+sudo /opt/apps/expense-insights-prod/current/systemd/install.sh deploy        # uptime timer
+systemctl list-timers 'expense-insights-*'                               # it must be listed
+sudo docker exec homelab-backup homelab-backup run expense-insights-prod   # first backup now
+sudo docker exec homelab-backup homelab-backup test expense-insights-prod  # and a restore test
 ```
 
 The API migrates the database on start. The owner (`AUTH_OWNER_EMAIL`) signs in with Google and
-invites the others from the app. Deploys don't install the timers: without `install.sh` the only
-backups are the ones taken before each deploy. Re-run it only if a deploy changes the units in
-`deploy/systemd/`.
+invites the others from the app. Deploys don't install the timer; re-run
+`install.sh` only if a deploy changes the units in `deploy/systemd/`.
 
-### 9. Phones and invited people
+### 7. Phones and invited people
 
 - **You:** install Tailscale on the phone and sign in to your tailnet. Open
   `https://expenses.gbrzeczek.dev`, sign in with Google, then install the app (Android Chrome: menu
@@ -233,18 +202,17 @@ backups are the ones taken before each deploy. Re-run it only if a deploy change
 
   No rollback, automatic or by hand, undoes database migrations. If the newer version migrated the
   schema and the older one can't run on it, restore the backup taken before the deploy (see
-  *Disaster recovery*).
+  *Restore*); the job log shows its ID.
 
 ## Secrets: where they live
 
 | Where | What | Role |
 |---|---|---|
-| GitHub environment `production` | Everything in step 7 | Where you edit settings; write-only, can't be read back |
-| Password manager | All of step 7, plus the `age` private key | The master copy, for rebuilding everything |
+| GitHub environment `production` | Everything in step 5 | Where you edit settings; write-only, can't be read back |
+| Password manager | All of step 5 | The master copy, for rebuilding everything |
 | Server, `/opt/apps/expense-insights-prod/current/.env` (mode 600; the deploy before in `previous/`) | Generated by each deploy | Runtime copy; overwritten on every deploy |
-| Nowhere near the server or GitHub | The `age` private key | Only for restores, briefly in `/dev/shm` |
 
-To change or rotate a value: change it where it was issued (Google, Cloudflare, R2, healthchecks.io),
+To change or rotate a value: change it where it was issued (Google, healthchecks.io),
 update the password manager and the GitHub environment, then run *Deploy*. The exception is
 `POSTGRES_PASSWORD`: the database keeps its own copy, so first run
 `ALTER USER expense_insights PASSWORD '<new>'` in the db container
@@ -255,70 +223,49 @@ and CI builds and tests without secrets.
 
 ## Backups
 
-`scripts/backup.sh`, run nightly at about 03:15 by `expense-insights-backup.timer` (and after boot
-if the server was off then) and before every deploy by `hooks/pre-up`:
+The server's shared [homelab-backup](https://github.com/gbrzeczek/homelab/blob/main/backup/README.md)
+service dumps the database nightly and before every deploy, and stores it encrypted in Cloudflare R2.
+It finds the database through the `homelab.backup.postgres` label in `docker-compose.prod.yml`, so
+this repository has no backup code or credentials (D41). It keeps about three months, restores the
+newest backup into a throwaway database every 30 days, and alerts when either fails.
 
-1. `pg_dump --format=custom` inside the db container, piped straight into `age` with the public
-   key. The plaintext never touches the disk.
-2. Written to `$BACKUP_DIR/daily/expense-insights-YYYY-MM-DD.dump.age`; the first backup of each
-   month is also copied to `monthly/expense-insights-YYYY-MM.dump.age`.
-3. Retention: the newest 14 daily and 6 monthly files, locally and in R2.
-4. `rclone copy` to R2, then the same retention applied there. It is a copy, never a sync, so a
-   wiped local disk can't delete the off-site files.
-5. On success it pings `BACKUP_PING_URL`, on failure `BACKUP_PING_URL/fail`.
-
-Run it by hand with `sudo -u deploy /opt/apps/expense-insights-prod/current/scripts/backup.sh`; see past runs
-with `journalctl -u expense-insights-backup`.
+```bash
+sudo docker exec homelab-backup homelab-backup status                      # last backup and restore test
+sudo docker exec homelab-backup homelab-backup run expense-insights-prod   # back up now
+sudo docker exec homelab-backup homelab-backup test expense-insights-prod  # restore test; production is untouched
+```
 
 What the dump contains: every table, including the Data Protection keys, so sessions survive a
 restore. What it doesn't: the settings (they come from GitHub on every deploy, master copy in the
 password manager) and Caddy's certificates (re-issued automatically).
 
-## Restore drill
+## Restore
 
-`scripts/restore-drill.sh` restores a backup into a throwaway Postgres container (in memory) and
-compares every table with the live database: the row count and an MD5 over all rows. Production is
-not touched. Do it once now, and again after anything changes in the backup chain.
+Back up the current state first (`run`, above). `list expense-insights-prod` shows the backup IDs;
+without one, `export` takes the newest.
 
 ```bash
-sudo -iu deploy
-cd /opt/apps/expense-insights-prod/current
-scripts/backup.sh                                   # fresh, so live and backup match
-# Off-site copy, to prove R2 and the key work, not just the local file:
-scripts/r2.sh copy "r2:expense-insights-backups/daily/expense-insights-$(date +%F).dump.age" /tmp/drill/
-# The private key, only for the drill, in memory:
-install -m 600 /dev/null /dev/shm/backup.key && nano /dev/shm/backup.key   # paste the key
-scripts/restore-drill.sh /tmp/drill/expense-insights-$(date +%F).dump.age /dev/shm/backup.key
-rm -f /dev/shm/backup.key /tmp/drill/*.dump.age
+umask 077; mkdir restore && cd restore
+sudo docker exec homelab-backup homelab-backup export expense-insights-prod <id> | tar -x
+dc() { sudo docker compose -p expense-insights-prod "$@"; }
+pg() { dc exec -T db "$@"; }
+dc stop api
+pg createdb -U expense_insights restored
+pg pg_restore -U expense_insights -d restored --exit-on-error < db-postgres-expense_insights/expense_insights.dump
+pg psql -U expense_insights -d postgres -c 'alter database expense_insights rename to expense_insights_old' \
+  -c 'alter database restored rename to expense_insights'
+dc start api
 ```
 
-The script prints a table per table (`ok` / `DIFFERENT`) and exits 0 only if everything matches.
-Rows written after the backup show up as `DIFFERENT`, so run it right after the backup.
-
-Drill log:
-
-| Date | Where | Backup | Result |
-|---|---|---|---|
-| 2026-10-30 | Local Docker (development machine), fake data | daily, via an rclone remote | Passed: 13 tables, 335 transactions; a one-cent change was detected |
-| _to do_ | `debianhome`, real data | daily, from R2 | |
+When everything works, delete `restore/` (it holds plaintext bank history) and drop
+`expense_insights_old`.
 
 ## Disaster recovery
 
-New or rebuilt server: steps 1 and 2 of the setup on the new machine, and Tailscale and Caddy from
-`gbrzeczek/homelab` (with the DNS record, if the address changed); run *Deploy* (it starts with an
-empty database), restore over it as `deploy` in `/opt/apps/expense-insights-prod/current`, then
-install the timers (step 8):
-
-```bash
-scripts/r2.sh copy r2:expense-insights-backups/daily/<newest file> /tmp/restore/
-install -m 600 /dev/null /dev/shm/backup.key && nano /dev/shm/backup.key
-scripts/restore.sh /tmp/restore/<newest file> /dev/shm/backup.key   # asks you to type "restore"
-rm -f /dev/shm/backup.key
-```
-
-`restore.sh` decrypts first (a wrong key fails before anything is dropped), stops the API,
-recreates the database from the dump and starts the stack. It works the same on a running
-server to roll back to a backup.
+New or rebuilt server: steps 1 and 2 of the setup on the new machine, and Tailscale, Caddy and
+`homelab-backup` from `gbrzeczek/homelab` (with the DNS record, if the address changed). Run *Deploy*;
+it starts with an empty database. Then [restore](#restore) over it, skipping the backup of the current
+state, and install the uptime timer (step 6).
 
 ## Monitoring and logs
 
@@ -326,10 +273,9 @@ server to roll back to a backup.
   too (`dotnet ExpenseInsights.Api.dll healthcheck`, since the image has no shell or curl). `expense-insights-healthcheck.timer`
   requests `https://expenses.gbrzeczek.dev/health` every 5 minutes, through Caddy, so the
   certificate is checked too.
-- Alerts come from a dead man's switch: create two free checks at <https://healthchecks.io>
-  (`expense-insights-health`: period 5 min, grace 10 min; `expense-insights-backup`: period 1
-  day, grace 2 h) and put their ping URLs in `HEALTH_PING_URL` and `BACKUP_PING_URL`. If the
-  server is off or the backup fails, the pings stop and healthchecks.io emails you. An external
+- Alerts come from a dead man's switch: create a free check at <https://healthchecks.io>
+  (`expense-insights-health`: period 5 min, grace 10 min) and put its ping URL in
+  `HEALTH_PING_URL`. `homelab-backup` has its own checks. If the server is off, the pings stop and healthchecks.io emails you. An external
   checker couldn't reach a tailnet-only address anyway, so the server reports out instead.
 - Logs, in `/opt/apps/expense-insights-prod/current`: `docker compose -f docker-compose.prod.yml logs api` (JSON). Docker rotates them
   (`json-file`, 3 × 10 MB per container). Timer runs: `journalctl -u 'expense-insights-*'`.
@@ -346,9 +292,8 @@ server to roll back to a backup.
 
 These can't be done from a development machine:
 
-- [ ] Steps 1–9 above: server user and directories, DNS, Google redirect URI, `age` key, R2 bucket,
-      the `production` environment, a first deploy, **the timers**.
-- [ ] The restore drill once on `debianhome` from an R2 copy; add a row to the drill log.
+- [ ] Steps 1–7 above: server user and directories, DNS, Google redirect URI, the `production`
+      environment, a first deploy, **the uptime timer**.
 - [ ] Sign in from a phone **on mobile data** (Wi-Fi off, Tailscale on) and install the PWA.
 - [ ] Check that the app isn't reachable off the tailnet: with Tailscale off on the phone,
       `https://expenses.gbrzeczek.dev` must not load. Also from the LAN:
@@ -405,7 +350,7 @@ use the dev login there.
 
 For the dev stack, put the three values in `deploy/.env` (git-ignored, see `.env.example`). In
 production they come from the GitHub environment `production`, and the Deploy workflow writes them
-to the server's `.env` (see *Production setup*, step 7). In production Caddy terminates TLS, and
+to the server's `.env` (see *Production setup*, step 5). In production Caddy terminates TLS, and
 `docker-compose.prod.yml` sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so the API trusts its
 `X-Forwarded-Proto` and builds an `https` redirect URI (the API port is reachable only from Caddy
 and from the server's loopback). Outside Development the session and antiforgery cookies are
