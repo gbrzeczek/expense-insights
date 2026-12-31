@@ -96,7 +96,7 @@ own `Import.<Bank>` project. Details and the decision log: [`docs/architecture.m
 | Frontend | Angular (standalone components, signals), PWA, Transloco (`pl`) |
 | Classification | Rules, char n-gram kNN, `multilingual-e5-small` (int8 ONNX) in-process |
 | Auth | Google OIDC, invitation-only |
-| Hosting | Docker Compose, Caddy, Tailscale; nightly `age`-encrypted backups to Cloudflare R2 |
+| Hosting | Docker Compose, Caddy, Tailscale; encrypted nightly and pre-deploy backups to Cloudflare R2 |
 | Tests | xUnit + Testcontainers, Vitest, Playwright at a phone viewport |
 
 It is built for a modest home server (2-core i3, 8 GB RAM): the embedding model loads on demand

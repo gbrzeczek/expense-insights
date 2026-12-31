@@ -31,9 +31,10 @@ outside the home network, with backups that have actually been restored once.
 - [x] Backups: nightly `pg_dump` → `age`-encrypted → local disk plus an off-site copy (e.g.
       rclone to cloud storage). Keep 14 daily and 6 monthly. `deploy/scripts/backup.sh` on a
       systemd timer, off-site to Cloudflare R2 (D24).
-- [ ] **A restore drill** documented in `deploy/README.md` and done once.
-      Documented, scripted (`restore-drill.sh` compares every table's row count and checksum) and
-      passed locally on fake data; still to do once on the server from an R2 copy.
+      Since replaced by the shared `homelab-backup` service (D41).
+- [x] **A restore drill** documented in `deploy/README.md` and done once. `homelab-backup` restores
+      the newest backup into a throwaway database every 30 days; first passed on `debianhome` with
+      real data on 2026-12-31 (14 tables).
 - [x] Deploy script: `git pull && docker compose build && docker compose up -d`, run over SSH.
       Optionally a GitHub Actions self-hosted runner later. Done as in sheetsolver instead (D30):
       after CI passes on a push to `main` (D36), the Deploy workflow builds the images on GitHub, pushes them to

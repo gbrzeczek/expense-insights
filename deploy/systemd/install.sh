@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the backup and uptime timers, run as the given user (default: whoever runs this),
+# Installs the uptime timer, run as the given user (default: whoever runs this),
 # who must be in the docker group. Needs sudo.
 #
 #   systemd/install.sh deploy
@@ -18,5 +18,5 @@ for unit in "$(dirname "$0")"/expense-insights-*.{service,timer}; do
     sudo tee "/etc/systemd/system/$(basename "$unit")" >/dev/null
 done
 sudo systemctl daemon-reload
-sudo systemctl enable --now expense-insights-backup.timer expense-insights-healthcheck.timer
+sudo systemctl enable --now expense-insights-healthcheck.timer
 systemctl list-timers 'expense-insights-*'

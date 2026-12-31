@@ -25,7 +25,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-expense_insights}
       POSTGRES_USER: ${POSTGRES_USER:-expense_insights}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the production environment}
-    # No published port: backups run pg_dump inside the container.
     volumes:
       - pgdata:/var/lib/postgresql
     # Backed up nightly and before each deploy by homelab-backup (gbrzeczek/homelab,
