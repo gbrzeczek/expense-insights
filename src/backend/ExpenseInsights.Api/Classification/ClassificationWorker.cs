@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ExpenseInsights.Core.Users;
 using ExpenseInsights.Infrastructure.Classification;
 using ExpenseInsights.Infrastructure.Persistence;
@@ -28,6 +29,7 @@ internal sealed partial class ClassificationWorker(
 
         await foreach (var userId in requests.ReadAllAsync(stoppingToken))
         {
+            using var activity = Telemetry.Source.StartActivity("classify");
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
@@ -38,6 +40,7 @@ internal sealed partial class ClassificationWorker(
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
+                activity?.SetStatus(ActivityStatusCode.Error, e.GetType().Name);
                 LogFailed(e, userId);
             }
         }

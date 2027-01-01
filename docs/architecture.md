@@ -127,6 +127,11 @@ deploy (D41). Merges to `main` deploy themselves through the shared workflows in
 SSH, with settings from a GitHub environment.
 Setup, backups, restore and monitoring: `deploy/README.md`.
 
+Logs, traces and metrics go to the server's OpenTelemetry Collector when
+`OTEL_EXPORTER_OTLP_ENDPOINT` is set (`Telemetry.cs`), and show up at `monitor.gbrzeczek.dev`.
+Queries are recorded without their values. Keep amounts, merchants, accounts and emails out of
+spans and log messages.
+
 ## Decision log
 
 | # | Decision | Why |
