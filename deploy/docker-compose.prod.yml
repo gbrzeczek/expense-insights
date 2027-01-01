@@ -51,6 +51,10 @@ services:
       Auth__OwnerEmail: ${AUTH_OWNER_EMAIL:?set AUTH_OWNER_EMAIL in the production environment}
       Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in the production environment}
       Auth__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in the production environment}
+      # Logs, traces and metrics for monitor.gbrzeczek.dev (gbrzeczek/homelab, telemetry/).
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_RESOURCE_ATTRIBUTES: "service.version=${IMAGE_TAG}"
       # Shared Caddy (gbrzeczek/homelab) terminates TLS; trust its X-Forwarded-Proto so redirect
       # URIs and cookies are https. Safe because the API port is only reachable from `tailnet-proxy`
       # and from the server's loopback.

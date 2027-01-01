@@ -17,6 +17,7 @@ if (args is [HealthProbe.Command])
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddTelemetry();
 builder.Services.AddProblemDetails();
 builder.AddAppAuth();
 builder.Services.ConfigureHttpJsonOptions(options =>
